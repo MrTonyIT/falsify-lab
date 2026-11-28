@@ -86,7 +86,7 @@ docker build -t ai-falsifier-python:local sandbox
 FALSIFIER_DOCKER_TEST=1 npm test
 ```
 
-GitHub CI builds both sandbox images and runs all 69 tests on Linux, including Python, the ten additional language adapters, and the maximum lesson against real Python. The sandbox uses disposable non-root containers with network disabled, a read-only root and bounded resources. Manually authored corpus validator plugins run as trusted host code. [Docker run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)
+GitHub CI builds both sandbox images and runs the full test suite on Linux, including Python, the ten additional language adapters, and the maximum lesson against real Python. The sandbox uses disposable non-root containers with network disabled, a read-only root and bounded resources. Manually authored corpus validator plugins run as trusted host code. [Docker runs](https://github.com/MrTonyIT/falsify-lab/actions/workflows/docker-validation.yml)
 
 ## Protocol and reproducibility
 

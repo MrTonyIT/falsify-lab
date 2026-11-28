@@ -9,16 +9,16 @@ Extract it and run `node server/index.js` from the extracted directory with Node
 ## Check integrity and provenance
 
 From the download directory on Linux, run `sha256sum -c SHA256SUMS`. In
-PowerShell, run `Get-FileHash .\falsify-lab-0.3.0.tar.gz -Algorithm SHA256`
+PowerShell, run `Get-FileHash .\falsify-lab-0.4.0.tar.gz -Algorithm SHA256`
 and compare the result with the archive entry in `SHA256SUMS`.
 
 Use a current GitHub CLI to verify the signed attestations against the repository
 and the workflow on its main branch. Substitute the downloaded version as needed.
 
 ```sh
-gh attestation verify falsify-lab-0.3.0.tar.gz --repo MrTonyIT/falsify-lab --signer-workflow MrTonyIT/falsify-lab/.github/workflows/portable.yml --source-ref refs/heads/main
+gh attestation verify falsify-lab-0.4.0.tar.gz --repo MrTonyIT/falsify-lab --signer-workflow MrTonyIT/falsify-lab/.github/workflows/portable.yml --source-ref refs/heads/main
 gh attestation verify SHA256SUMS --repo MrTonyIT/falsify-lab --source-ref refs/heads/main
-gh attestation verify falsify-lab-0.3.0.tar.gz --repo MrTonyIT/falsify-lab --predicate-type https://spdx.dev/Document --source-ref refs/heads/main
+gh attestation verify falsify-lab-0.4.0.tar.gz --repo MrTonyIT/falsify-lab --predicate-type https://spdx.dev/Document --source-ref refs/heads/main
 ```
 
 The provenance attestation identifies the build workflow and source revision for

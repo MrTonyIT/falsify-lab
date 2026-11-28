@@ -6,9 +6,18 @@ import variant from "@jitl/quickjs-singlefile-browser-release-sync";
 import initSql from "sql.js";
 import sqliteWasm from "sql.js/dist/sql-wasm-browser.wasm?url";
 import { matches, problems, type PracticeCase, type Outcome } from "./problems";
+import { smallTwoSumCases } from "./two-sum-domain.js";
 
 function errorText(error: unknown) {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
+  // QuickJS returns guest exceptions as plain objects in the browser worker.
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
+  )
+    return error.message.slice(0, 500);
+  return String(error).slice(0, 500);
 }
 
 const drivers = {
@@ -115,7 +124,7 @@ function queryCase(SQL, source: string, sample: PracticeCase) {
 
 self.onmessage = async ({ data }) => {
   try {
-    const { id, code, entry, customCase } = data;
+    const { id, code, entry, customCase, search } = data;
     const problem = problems.find((p) => p.id === id);
     if (
       !problem ||
@@ -124,14 +133,22 @@ self.onmessage = async ({ data }) => {
       code.length > 100000
     )
       throw new Error("Enter a solution of up to 100,000 characters.");
-    const cases = id === "custom" ? [customCase] : problem.cases;
+    if (search && id !== "two-sum")
+      throw new Error("Choose Two Sum for this search.");
+    const cases = search
+      ? smallTwoSumCases()
+      : id === "custom" || (id === "two-sum" && customCase)
+        ? [customCase]
+        : problem.cases;
     const sql =
       problem.language === "SQL"
         ? await initSql({ locateFile: () => sqliteWasm })
         : null;
     const js = sql ? null : await newQuickJSWASMModuleFromVariant(variant);
     const results: Outcome[] = [];
+    let checked = 0;
     for (const sample of cases) {
+      let outcome: Outcome;
       try {
         const actual = js
           ? JSON.parse(
@@ -142,12 +159,18 @@ self.onmessage = async ({ data }) => {
               }) as string,
             )
           : queryCase(sql, code, sample);
-        results.push({ passed: matches(id, sample, actual), actual });
+        outcome = { passed: matches(id, sample, actual), actual };
       } catch (error) {
-        results.push({ passed: false, error: errorText(error) });
+        outcome = { passed: false, error: errorText(error) };
       }
+      checked++;
+      if (search && !outcome.passed) {
+        self.postMessage({ searchResult: { checked, sample, outcome } });
+        return;
+      }
+      if (!search) results.push(outcome);
     }
-    self.postMessage({ results });
+    self.postMessage(search ? { searchResult: { checked } } : { results });
   } catch (error) {
     self.postMessage({ error: errorText(error) });
   }

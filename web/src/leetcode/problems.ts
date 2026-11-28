@@ -1,5 +1,10 @@
-export type PracticeCase = { input: any; expected: any };
+export type PracticeCase = { input: any; expected: any; hint?: string };
 export type Outcome = { passed: boolean; actual?: unknown; error?: string };
+export type SearchResult = {
+  checked: number;
+  sample?: PracticeCase;
+  outcome?: Outcome;
+};
 export type PracticeProblem = {
   id: string;
   title: string;
@@ -20,6 +25,31 @@ export const problems: PracticeProblem[] = [
       { input: [[3, 2, 4], 6], expected: [1, 2] },
       { input: [[3, 3], 6], expected: [0, 1] },
       { input: [[-8, 4, 0, -3], -11], expected: [0, 3] },
+      {
+        input: [[0, 5], 5],
+        expected: [0, 1],
+        hint: "Which values does a truthiness check discard?",
+      },
+      {
+        input: [[0, 0], 0],
+        expected: [0, 1],
+        hint: "Two equal values can occupy different indices.",
+      },
+      {
+        input: [[8, -2, 7, 1, 11, -6], 2],
+        expected: [0, 5],
+        hint: "Check whether the last element can complete a pair.",
+      },
+      {
+        input: [[1000000000, 17, -1000000000], 0],
+        expected: [0, 2],
+        hint: "A valid pair may contain values of opposite signs.",
+      },
+      {
+        input: [[1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048], 3072],
+        expected: [10, 11],
+        hint: "Does the search visit both positions near the end of a longer array?",
+      },
     ],
   },
   {
@@ -32,6 +62,16 @@ export const problems: PracticeProblem[] = [
       { input: [1, 2], expected: [2, 1] },
       { input: [], expected: [] },
       { input: [-2, 0, -2, 1], expected: [1, -2, 0, -2] },
+      {
+        input: [0],
+        expected: [0],
+        hint: "What should the new head be when there is only one node?",
+      },
+      {
+        input: [4, 4, 1],
+        expected: [1, 4, 4],
+        hint: "Equal node values can belong to different nodes.",
+      },
     ],
   },
   {
@@ -66,6 +106,22 @@ export const problems: PracticeProblem[] = [
         ],
         expected: [null, null, null, null, -1, 2],
       },
+      {
+        input: [
+          ["LRUCache", "put", "put", "put", "put", "get", "get"],
+          [[2], [0, 0], [1, 11], [0, 9], [2, 22], [0], [1]],
+        ],
+        expected: [null, null, null, null, null, 9, -1],
+        hint: "Updating an existing key also changes its recency.",
+      },
+      {
+        input: [
+          ["LRUCache", "get", "put", "get", "get"],
+          [[1], [0], [0, 0], [0], [1]],
+        ],
+        expected: [null, -1, null, 0, -1],
+        hint: "Can a cached value of zero be distinguished from a missing key?",
+      },
     ],
   },
   {
@@ -78,6 +134,16 @@ export const problems: PracticeProblem[] = [
       { input: [5, 4], expected: 4 },
       { input: [1, 1], expected: 1 },
       { input: [2147483647, 2147483646], expected: 2147483646 },
+      {
+        input: [8, 1],
+        expected: 1,
+        hint: "The very first version may already be bad.",
+      },
+      {
+        input: [8, 8],
+        expected: 8,
+        hint: "The last version may be the only bad one.",
+      },
     ],
   },
   {
@@ -123,6 +189,31 @@ export const problems: PracticeProblem[] = [
         },
       },
       { input: { Person: [], Address: [] }, expected: { columns, rows: [] } },
+      {
+        input: {
+          Person: [[7, "Nguyen", "Mai"]],
+          Address: [
+            [11, 7, "Hue", "VN"],
+            [12, 7, "Hue", "VN"],
+          ],
+        },
+        expected: {
+          columns,
+          rows: [
+            ["Mai", "Nguyen", "Hue", "VN"],
+            ["Mai", "Nguyen", "Hue", "VN"],
+          ],
+        },
+        hint: "A person can match more than one address row.",
+      },
+      {
+        input: {
+          Person: [[3, "Tran", "An"]],
+          Address: [[3, 99, "Hanoi", "VN"]],
+        },
+        expected: { columns, rows: [["An", "Tran", null, null]] },
+        hint: "Which column identifies the person in both tables?",
+      },
     ],
   },
   {

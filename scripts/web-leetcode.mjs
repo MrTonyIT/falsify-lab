@@ -29,8 +29,51 @@ await withBrowserLab("web-leetcode", async (page, base) => {
     for (let i=0; i<nums.length; i++) for (let j=i+1; j<nums.length; j++)
       if (nums[i]+nums[j] === target) return [j,i];
   };`;
-  await check("two-sum", twoSum, 4, 4);
-  await check("two-sum", "function twoSum() { return [0,0]; }", 0, 4);
+  await page.getByRole("button", { name: "Try a debugging example" }).click();
+  await page.getByText("7 / 9 local cases passed").waitFor();
+  const zeroCase = page
+    .locator(".lc-cases article")
+    .filter({ hasText: "[[0,5],5]" });
+  await zeroCase.getByText("Show a hint").click();
+  await zeroCase
+    .getByText("Which values does a truthiness check discard?")
+    .waitFor();
+  await page.getByRole("button", { name: "Search small inputs" }).click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Counterexample found." })
+    .waitFor();
+  assert.equal(await page.locator(".lc-cases article").count(), 1);
+  assert.deepEqual(await page.locator(".lc-cases dd").allTextContents(), [
+    "[[-2,0],-2]",
+    "[0,1]",
+    "[]",
+  ]);
+  await page.getByText("Try your own Two Sum input").click();
+  await page.getByRole("button", { name: "Check this input" }).click();
+  await page.getByText("0 / 1 local cases passed").waitFor();
+  await page.getByLabel("Array and target (JSON)").fill("[[1,1,1],2]");
+  await page.getByRole("button", { name: "Check this input" }).click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "exactly one valid pair" })
+    .waitFor();
+  await check("two-sum", twoSum, 9, 9);
+  await page.getByRole("button", { name: "Search small inputs" }).click();
+  await page
+    .getByText("All inputs in this domain passed. 265 inputs checked")
+    .waitFor();
+  await check("two-sum", "function twoSum() { return [0,0]; }", 0, 9);
+  await source.fill("function twoSum() { throw new Error('No answer'); }");
+  await page.getByRole("button", { name: "Search small inputs" }).click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Search stopped on an execution error." })
+    .waitFor();
+  assert.equal(
+    await page.locator(".lc-cases dd").last().innerText(),
+    "No answer",
+  );
   await check(
     "reverse-linked-list",
     `function reverseList(head) {
@@ -38,8 +81,8 @@ await withBrowserLab("web-leetcode", async (page, base) => {
     for (let node=head; node; node=node.next) result = new ListNode(node.val,result);
     return result;
   }`,
-    4,
-    4,
+    6,
+    6,
   );
   await check(
     "lru-cache",
@@ -54,8 +97,8 @@ await withBrowserLab("web-leetcode", async (page, base) => {
       if(this.map.size>this.capacity) this.map.delete(this.map.keys().next().value);
     }
   }`,
-    2,
-    2,
+    4,
+    4,
   );
   await check(
     "first-bad-version",
@@ -67,24 +110,24 @@ await withBrowserLab("web-leetcode", async (page, base) => {
     }
     return low;
   };`,
-    3,
-    3,
+    5,
+    5,
   );
   const sql =
     "SELECT a.state, a.city, p.lastName, p.firstName FROM Person p LEFT JOIN Address a ON p.personId=a.personId ORDER BY p.personId DESC";
-  await check("combine-two-tables", sql, 3, 3);
+  await check("combine-two-tables", sql, 5, 5);
   await check(
     "combine-two-tables",
     sql.replace("LEFT JOIN", "INNER JOIN"),
-    1,
-    3,
+    2,
+    5,
   );
-  await check("combine-two-tables", sql + "; SELECT 1;", 0, 3);
+  await check("combine-two-tables", sql + "; SELECT 1;", 0, 5);
   await check(
     "combine-two-tables",
     sql.replace("SELECT ", "SELECT DISTINCT "),
-    2,
     3,
+    5,
   );
   await problem.selectOption("custom");
   await page.getByLabel("Function name").fill("combine");
@@ -111,8 +154,8 @@ await withBrowserLab("web-leetcode", async (page, base) => {
   await assertViewportFits(page, "LeetCode mobile practice");
   await page.getByLabel("Interface language").selectOption("vi");
   await page.getByRole("button", { name: "Chạy kiểm thử" }).click();
-  await page.getByText("4 / 4 ca kiểm thử đạt").waitFor();
+  await page.getByText("9 / 9 ca kiểm thử đạt").waitFor();
   console.log(
-    "LeetCode browser checks passed: 16 cases, negative controls, custom functions, timeout, Vietnamese and mobile.",
+    "LeetCode browser checks passed: 29 fixed cases, 265 small Two Sum inputs, debugging hints, custom functions, timeout, Vietnamese and mobile.",
   );
 });

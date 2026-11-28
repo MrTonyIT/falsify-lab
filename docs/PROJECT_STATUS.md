@@ -1,6 +1,9 @@
 # Project status and continuation notes
 
-Checkpoint on 2026-11-28, verified on Windows with Node.js 24.19.0.
+The v0.4.0 community beta adds 29 fixed practice cases, a guided debugging exercise
+and exhaustive search on 265 small Two Sum inputs. The reproducible comparison of
+10 authored defects and two controls is in the [practice evaluation](PRACTICE_EVALUATION.md).
+Outcomes from real learners and the official model benchmark remain unmeasured.
 
 ## Implemented
 
@@ -16,7 +19,7 @@ Checkpoint on 2026-11-28, verified on Windows with Node.js 24.19.0.
 - Three guided examples across two problems. Learners can enter new inputs, compare the outputs of the bundled algorithms and read explanations in English or Vietnamese.
 - Web runs record reference provenance and checker profile. Paid web calls reserve funds in a persistent SQLite ledger and support reconciliation after an interruption.
 
-## Evidence at this checkpoint
+## Earlier verification checkpoint (before LeetCode practice)
 
 - 66 Node tests passed. Three Docker checks were skipped on this host (Python sandbox, multi-language runtimes and maximum-lesson replay).
 - On GitHub's Linux runner both sandbox images built and all 69 tests passed, including the three real Docker tests. The runtime workflow publishes image IDs and toolchain versions in its job summary. [Linux run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)

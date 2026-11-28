@@ -34,10 +34,16 @@ Phần thử đầu vào tính kết quả bằng mô hình cục bộ của thu
 ## Kiểm tra mã của bạn
 
 Trong mục **LeetCode**, chọn bài, dán lời giải rồi bấm **Chạy kiểm thử**.
-Ứng dụng có 16 ca cục bộ cho năm bài. Two Sum chấp nhận hai thứ tự của cặp chỉ số.
+Ứng dụng có 29 ca cố định cho năm bài. Two Sum chấp nhận hai thứ tự của cặp chỉ số.
 Reverse Linked List, LRU Cache và First Bad Version được cấp sẵn danh sách liên kết,
 chuỗi thao tác hoặc hàm kiểm tra phiên bản. Với Combine Two Tables, hãy nhập
 một truy vấn tương thích SQLite. Kết quả hiện dưới từng ca cùng đầu vào và đáp án mong đợi.
+
+Nếu mới dùng, chọn **Two Sum → Thử sửa một lời giải có lỗi** để chạy ví dụ.
+Mở **Xem gợi ý** ở ca sai, sửa mã và kiểm tra lại. **Tìm phản ví dụ nhỏ** xét tối đa
+265 đầu vào hợp lệ. Dùng **Thử đầu vào Two Sum của bạn** để kiểm tra mảng lớn hơn;
+ứng dụng tự xác minh rằng chỉ có một cặp chỉ số thỏa mãn và tính đáp án.
+[Cách thử với nhóm người học](COMMUNITY_PILOT.md)
 
 Để thử bài dạng hàm khác, chọn **Hàm JavaScript tự chọn**, nhập tên hàm, mảng tham số JSON
 và kết quả mong đợi. Ví dụ, hàm `function add(a,b) { return a+b; }` nhận `[2,3]`

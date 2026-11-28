@@ -86,7 +86,7 @@ docker build -t ai-falsifier-python:local sandbox
 FALSIFIER_DOCKER_TEST=1 npm test
 ```
 
-Docker was unavailable in the development environment, so real isolation/resource tests are explicitly skipped by default. The backend uses fresh containers, no network, read-only root, tmpfs, non-root user, dropped capabilities, no-new-privileges, process/memory limits, RLIMIT_CPU and cleanup. It never executes downloaded or generated Python on the host. Manually authored validator plugins are trusted host code.
+GitHub CI builds both sandbox images and runs all 69 tests on Linux, including Python, the ten additional language adapters, and the maximum lesson against real Python. The sandbox uses disposable non-root containers with network disabled, a read-only root and bounded resources. Manually authored corpus validator plugins run as trusted host code. [Docker run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)
 
 ## Protocol and reproducibility
 

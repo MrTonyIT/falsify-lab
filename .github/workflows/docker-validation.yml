@@ -35,3 +35,18 @@ jobs:
         env:
           FALSIFIER_DOCKER_TEST: '1'
           FALSIFIER_MULTILANG_TEST: '1'
+      - name: Record the verified images and toolchains
+        run: |
+          {
+            echo '### Verified runtime environment'
+            echo '~~~text'
+            git rev-parse HEAD
+            docker --version
+            docker image inspect ai-falsifier-python:local ai-falsifier-multilang:local --format '{{.RepoTags}} {{.Id}}'
+            docker run --rm --read-only --network none ai-falsifier-python:local python --version
+            docker run --rm --read-only --network none ai-falsifier-multilang:local sh -ec '
+              gcc -dumpfullversion; g++ -dumpfullversion; node --version; tsc --version
+              javac -version; go version; rustc --version; mcs --version; ruby --version; php --version
+            '
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

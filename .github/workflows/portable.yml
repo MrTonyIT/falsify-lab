@@ -51,7 +51,7 @@ jobs:
       - name: Sign build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: release/*.tar.gz
+          subject-path: release/*
       - name: Sign dependency inventory
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

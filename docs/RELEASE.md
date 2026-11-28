@@ -17,11 +17,12 @@ and the workflow on its main branch. Substitute the downloaded version as needed
 
 ```sh
 gh attestation verify falsify-lab-0.2.0.tar.gz --repo MrTonyIT/falsify-lab --signer-workflow MrTonyIT/falsify-lab/.github/workflows/portable.yml --source-ref refs/heads/main
+gh attestation verify SHA256SUMS --repo MrTonyIT/falsify-lab --source-ref refs/heads/main
 gh attestation verify falsify-lab-0.2.0.tar.gz --repo MrTonyIT/falsify-lab --predicate-type https://spdx.dev/Document --source-ref refs/heads/main
 ```
 
-The first attestation identifies the build workflow and source revision. The
-second binds the SPDX inventory to the archive digest. The inventory covers
+The provenance attestation identifies the build workflow and source revision for
+the archive, inventory and checksums. The SPDX attestation binds the inventory to the archive digest. The inventory covers
 locked production npm dependencies. Node, Docker and system compilers are
 installed separately. Each release includes the project's MIT license, a bundled
 third-party license report under `web/dist/`, and additional notices under

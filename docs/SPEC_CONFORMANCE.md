@@ -19,7 +19,7 @@ Status tracks implementation separately from operational evidence. DONE never im
 | JSONL report | §13, §17 | DONE | HTML/JSON, joined baseline comparisons; fixtures explicitly not official results |
 | Official checklist/pilot | §13, appendix B | DONE | CLI preflight, evidence binding, 20-pair pilot cap; operational runs still blocked |
 | Related-work/claim discipline | §1, §15–17 | DONE | DECISIONS.md; no commercial scope |
-| Real sandbox verification | §6 | BLOCKED | Docker unavailable in this environment |
+| Real sandbox verification | §6 | TESTED | [Linux Docker run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210) passed Python and multi-language runtime tests |
 | Pilot and official measurements | §13, appendix B | BLOCKED | Corpus, sandbox, provider, operator intent required |
 
 ## Validation record

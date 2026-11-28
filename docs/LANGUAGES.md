@@ -73,4 +73,4 @@ $env:FALSIFIER_MULTILANG_TEST='1'
 npm test
 ```
 
-The opt-in multi-language test exercises stdin/stdout for ten additional languages, compilation errors, explicit process exits, read-only isolation, timeout, and Java/Node heap exhaustion. Unit tests cover the diagnostic and container state rules using fixed inputs. The Python checks cover sandbox behavior and parity with the maximum lesson. These Docker checks are skipped by default. Real compiler and container behavior still needs verification on a Linux Docker host.
+The opt-in multi-language test exercises stdin/stdout for ten additional languages, compilation errors, explicit process exits, read-only isolation, timeout and Java/Node heap exhaustion. The Python checks cover sandbox behavior and parity with the maximum lesson. GitHub's Linux runner built both images and passed these checks. Local runs opt in using the flags above. [Docker test evidence](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)

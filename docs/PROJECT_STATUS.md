@@ -19,13 +19,14 @@ Checkpoint on 2026-11-28, verified on Windows with Node.js 24.19.0.
 ## Evidence at this checkpoint
 
 - 66 Node tests passed. Three Docker checks were skipped on this host (Python sandbox, multi-language runtimes and maximum-lesson replay).
+- On GitHub's Linux runner both sandbox images built and all 69 tests passed, including the three real Docker tests. The runtime workflow publishes image IDs and toolchain versions in its job summary. [Linux run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)
 - Production TypeScript/Vite build passed.
 - Both browser suites passed in headless Chrome, including invalid and novel practice inputs, demo kill/survival, history, language persistence, switching locale during a run and mobile RTL navigation. No external browser request was observed.
 - The CLI smoke run produced JSONL evidence and HTML/JSON reports. The official benchmark status was `NOT RUN`.
 - A fresh install from the lockfile succeeded. The npm advisory check reported zero known dependency vulnerabilities after updating Monaco, Vite and transitive packages.
 - Local API healthy; Docker unavailable; provider not configured; loaded corpus: 0.
 - No actual compiler/container execution, paid model run or official benchmark was
-  performed locally. GitHub CI results must be checked separately.
+  performed on this Windows machine. Paid model and official benchmark results remain unmeasured.
 
 ## Continue here
 

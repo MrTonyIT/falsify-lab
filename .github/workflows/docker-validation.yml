@@ -1,6 +1,17 @@
 name: Docker runtime validation
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'sandbox/**'
+      - 'fixtures/**'
+      - 'src/sandbox.js'
+      - 'src/evaluator.js'
+      - 'src/languages.js'
+      - 'test/docker.test.js'
+      - 'test/languages.test.js'
+      - 'test/demo-catalog.test.js'
+      - '.github/workflows/docker-validation.yml'
 permissions:
   contents: read
 jobs:

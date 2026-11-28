@@ -25,6 +25,7 @@ export async function runPair({problem,target,evaluator,llm,log,metadata,scripts
     if(parsed.error)evaluation.detail=parsed.error;
     await onEvent('verdict',{attempt,verdict:evaluation.verdict,detail:evaluation.detail});
     const record={run_id:metadata.run_id,git_commit:metadata.git_commit,problem_id:problem.id,submission_id:target.id,target_language:target.language??'python',sub_hash:sha256(target.code),passed_test_count:target.passedTestCount,
+      oracle_source:problem.oracleSource??null,checker_name:problem.checkerName??null,
       attempt,model:scripts?'manual-random':metadata.model,reasoning_effort:scripts?'none':metadata.reasoning_effort,generator_script:parsed.script,verdict:evaluation.verdict,detail:evaluation.detail,
       input_size:evaluation.data.length,semantic_size:evaluation.semanticSize??null,input_sha:sha256(evaluation.data),seed:scripts?LIMITS.seed+attempt-1:LIMITS.seed,
       tokens_in:response.tokensIn,tokens_out:response.tokensOut,cached_tokens:response.cachedTokens??0,cost_usd:response.costUsd,latency_ms:response.latencyMs,
@@ -43,6 +44,7 @@ export async function runPair({problem,target,evaluator,llm,log,metadata,scripts
   const final={run_id:metadata.run_id,problem_id:problem.id,submission_id:target.id,killed,kill_at_1:killed&&last.attempt===1,attempts_used:attemptRecords.length,
     killer_script_sha:killed?sha256(killerScript):null,min_input_size:killed?last.input_size:null,semantic_size:killed?last.semantic_size:null,
     total_cost_usd:attemptRecords.reduce((a,r)=>a+r.cost_usd,0),inconclusive:!killed&&attemptRecords.some(r=>r.verdict===V.INCONCLUSIVE),method,division:problem.division,
+    oracle_source:first.oracle_source,checker_name:first.checker_name,
     passed_test_count:first.passed_test_count,contamination_group:first.contamination_group,origin:first.origin,bug_type:null};
   await log.append('finals',final);
   return {...final,killer_script:killerScript};

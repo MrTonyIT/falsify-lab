@@ -4,6 +4,29 @@ import { languageFor } from './languages.js';
 import { LIMITS, assert } from './domain.js';
 
 export class InfrastructureError extends Error {}
+
+export function requireCompletedContainer(state, clientExit, stoppedByHost) {
+  if (state.Status !== 'exited' || state.Error || !Number.isInteger(state.ExitCode))
+    throw new InfrastructureError('Docker did not report a completed container');
+  if (!stoppedByHost && clientExit !== state.ExitCode)
+    throw new InfrastructureError('Docker client and container exit statuses differ');
+}
+
+// The target controls its own stderr. A matching VM diagnostic can only
+// downgrade a failed execution to inconclusive, never establish a correctness bug.
+export function runtimeFailureFor(language, exitCode, stderr, stderrTruncated = false) {
+  if (language === 'java' && exitCode === 1) {
+    if (/^(?:Exception in thread "[^"\r\n]*" |Caused by: )java\.lang\.OutOfMemoryError(?:[:\r\n]|$)/m.test(stderr))
+      return 'memory';
+  } else if ((language === 'javascript' || language === 'typescript') && exitCode === 134) {
+    if (/^FATAL ERROR: [^\r\n]{0,180}JavaScript heap out of memory\s*$/m.test(stderr))
+      return 'memory';
+  } else {
+    return null;
+  }
+  return stderrTruncated ? 'diagnostics_truncated' : null;
+}
+
 export function dockerArgs(image,name,limits) {
   assert(typeof image==='string' && image && !image.startsWith('-'),'Invalid sandbox image');
   return ['run','--pull=never','--name',name,'--network=none','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=64m',
@@ -43,7 +66,7 @@ export class DockerSandbox {
     const name='falsifier-'+randomUUID();
     const args=dockerArgs(this.image,name,{seconds:wallSeconds,memoryBytes,multilang});
     const payload=JSON.stringify({code,input:Buffer.from(input).toString('base64'),role,seed:LIMITS.seed,language,prepareOnly,runSeconds:seconds});
-    let timedOut=false,overflow=false,stderrSize=0,stdoutSize=0;
+    let timedOut=false,overflow=false,stderrSize=0,stdoutSize=0,stderrTruncated=false;
     const stdout=[],stderr=[]; let timer;
     try {
       const exit=await new Promise((resolve,reject)=>{
@@ -53,19 +76,27 @@ export class DockerSandbox {
         timer=setTimeout(()=>{timedOut=true;stop();},wallSeconds*1000);
         p.on('error',e=>reject(new InfrastructureError(e.message)));
         p.stdout.on('data',b=>{stdoutSize+=b.length; if(stdoutSize<=maxBytes)stdout.push(b); else{overflow=true;stop();}});
-        p.stderr.on('data',b=>{const remaining=LIMITS.stderrBytes-stderrSize;if(remaining>0){stderr.push(b.subarray(0,remaining));stderrSize+=Math.min(remaining,b.length);}});
+        p.stderr.on('data',b=>{
+          const remaining=LIMITS.stderrBytes-stderrSize;
+          if (b.length > remaining) stderrTruncated=true;
+          if(remaining>0){stderr.push(b.subarray(0,remaining));stderrSize+=Math.min(remaining,b.length);}
+        });
         p.stdin.on('error',()=>{});p.stdin.end(payload);p.on('close',resolve);
       });
       clearTimeout(timer);
       const stateResult=await command(this.docker,['inspect','--format','{{json .State}}',name]);
       if(stateResult.code!==0) throw new InfrastructureError('Container state unavailable; no benchmark verdict recorded');
       const state=JSON.parse(stateResult.stdout.toString());
-      if(state.Error || state.Status==='created' || [125,126,127].includes(exit) && state.ExitCode===0) throw new InfrastructureError('Sandbox failed to start');
+      requireCompletedContainer(state,exit,timedOut || overflow);
       const elapsed=(Date.parse(state.FinishedAt)-Date.parse(state.StartedAt))/1000;
       timedOut ||= elapsed>wallSeconds || [137,142,152].includes(state.ExitCode) && !state.OOMKilled;
-      if(multilang && state.ExitCode===88) throw new InfrastructureError('A required runtime is unavailable inside the sandbox');
-      const mle=state.OOMKilled || state.ExitCode===86;
-      return {compileFailed:multilang && state.ExitCode===87,stdout:Buffer.concat(stdout),stderr:Buffer.concat(stderr).toString('utf8'),exitCode:state.ExitCode,timedOut,mle,overflow,crashed:state.ExitCode!==0};
+      if(multilang && state.ExitCode===88) throw new InfrastructureError('The sandbox launcher or compiler failed');
+      const diagnostic=Buffer.concat(stderr).toString('utf8');
+      const runtimeFailure=multilang ? runtimeFailureFor(language,state.ExitCode,diagnostic,stderrTruncated) : null;
+      const mle=state.OOMKilled || state.ExitCode===86 || runtimeFailure==='memory';
+      return {compileFailed:multilang && state.ExitCode===87,stdout:Buffer.concat(stdout),stderr:diagnostic,
+        exitCode:state.ExitCode,timedOut,mle,overflow,crashed:state.ExitCode!==0,
+        uncertainFailure:runtimeFailure==='diagnostics_truncated'};
     } finally {
       clearTimeout(timer);
       const cleanup=await command(this.docker,['rm','--force',name]);

@@ -4,7 +4,23 @@ import { smokeProblem,validate } from '../fixtures/sum-problem.js';
 import { testValidator,permutation,tree } from '../src/validators.js';
 import { stratifiedSplit,qualityAudit,corpusIdentity } from '../src/corpus.js';
 import { extractSource,extractSamples,CodeforcesClient } from '../src/acquisition.js';
+import { validateProblem } from '../src/domain.js';
+import { lineChecker } from '../src/checkers.js';
 test('fixture validator enforces aggregate, range and format constraints',async()=>{await testValidator(smokeProblem());assert.equal(validate(Buffer.from('1\n1\n0\nEXTRA')).ok,false);});
+test('corpus entries require source, distinct authors and a supported output contract', () => {
+  const fixture = smokeProblem();
+  const corpus = { ...fixture, oracleSource: 'corpus' };
+  assert.throws(() => validateProblem(corpus), /named authors/);
+  corpus.references = fixture.references.map((ref, i) => ({
+    ...ref, author: 'author-' + i, verdict: 'ACCEPTED',
+  }));
+  assert.equal(validateProblem(corpus), corpus);
+  assert.throws(() => validateProblem({ ...corpus, checkerName: 'float' }), /Float tolerance/);
+  assert.throws(() => validateProblem({ ...corpus, checker: lineChecker }), /profile/);
+  assert.throws(() => validateProblem({ ...corpus, exclusions: ['multiple valid answers'] }), /Unsupported/);
+  corpus.references[1].code = corpus.references[0].code.replaceAll('\n', '\r\n') + '\r\n';
+  assert.throws(() => validateProblem(corpus), /distinct reference sources/);
+});
 test('structural validator helpers reject cycles and duplicates',()=>{assert(permutation([3,1,2],3));assert(!permutation([1,1],2));assert(tree([[1,2],[2,3]],3));assert(!tree([[1,2],[2,1]],3));});
 test('split reproducible, stratified and disjoint; sample gate cannot be skipped',()=>{const pool=Array.from({length:25},(_,i)=>({id:i,passedTestCount:i+1,samplePassed:true}));const a=stratifiedSplit(pool);assert.equal(a.dev.length,15);assert.equal(a.heldOut.length,10);assert.deepEqual(a,stratifiedSplit(pool));assert(!a.dev.some(s=>a.heldOut.some(t=>t.id===s.id)));assert.throws(()=>stratifiedSplit(pool.map(s=>({...s,samplePassed:false}))));});
 test('sample filtering actually executes each target and detects failure',async()=>{let count=0;const p=smokeProblem();const result=await qualityAudit(p,{prepare:async()=>({expected:Buffer.from('3')}),judge:async(p,t)=>{count++;return {verdict:t.split==='dev'?'survived':'kill'};}});assert.equal(count,2);assert.equal(result.rejected.length,1);assert.equal(result.accepted.length,1);assert(corpusIdentity([p]).startsWith('sha256:'));});

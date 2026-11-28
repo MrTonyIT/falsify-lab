@@ -1,6 +1,6 @@
 # Project status and continuation notes
 
-Checkpoint: 2026-09-17. This document describes observed evidence, not a release certification.
+Checkpoint on 2026-11-28, verified on Windows with Node.js 24.19.0.
 
 ## Implemented
 
@@ -13,13 +13,16 @@ Checkpoint: 2026-09-17. This document describes observed evidence, not a release
 - 11 source-language adapters for single-file stdin/stdout programs. Generators,
   validators, references and the official benchmark remain Python.
 - Live syntax/compilation preflight before model calls; compilation errors are not kills.
+- Three guided examples across two problems. Learners can enter new inputs, compare the outputs of the bundled algorithms and read explanations in English or Vietnamese.
+- Web runs record reference provenance and checker profile. Paid web calls reserve funds in a persistent SQLite ledger and support reconciliation after an interruption.
 
 ## Evidence at this checkpoint
 
-- 54 automated checks passed; 2 Docker integration checks skipped.
+- 66 Node tests passed. Three Docker checks were skipped on this host (Python sandbox, multi-language runtimes and maximum-lesson replay).
 - Production TypeScript/Vite build passed.
-- Both browser suites passed, including demo kill/survival, history, language persistence,
-  switching locale during a run, selected-language payload and mobile RTL navigation.
+- Both browser suites passed in headless Chrome, including invalid and novel practice inputs, demo kill/survival, history, language persistence, switching locale during a run and mobile RTL navigation. No external browser request was observed.
+- The CLI smoke run produced JSONL evidence and HTML/JSON reports. The official benchmark status was `NOT RUN`.
+- A fresh install from the lockfile succeeded. The npm advisory check reported zero known dependency vulnerabilities after updating Monaco, Vite and transitive packages.
 - Local API healthy; Docker unavailable; provider not configured; loaded corpus: 0.
 - No actual compiler/container execution, paid model run or official benchmark was
   performed locally. GitHub CI results must be checked separately.
@@ -29,7 +32,7 @@ Checkpoint: 2026-09-17. This document describes observed evidence, not a release
 1. Read [ROADMAP.md](ROADMAP.md), especially oracle/checker correctness and resource
    classification, before adding more product surface.
 2. Run local tests/build; enable Docker integration on a machine with Linux Docker.
-   A manually dispatched GitHub workflow is provided, but has not been certified yet.
+   The Docker workflow supports manual dispatch and runs for runtime-related pull requests.
 3. Establish a small reviewed real dataset and a fair experimental protocol.
 4. Preserve the user's request for candid evaluations: distinguish implemented features,
    measured findings, assumptions and unresolved risks.
@@ -43,6 +46,5 @@ original source document privately for specification traceability.
 
 ## Local operation
 
-Run `npm ci`, `npm run build`, `npm start`; open http://localhost:4173.
-The original workspace is `D:\project 1`, but no machine-specific runtime paths are
-required by the application. Browser tests accept `CHROME_PATH` / `LAB_URL`.
+Run `npm ci`, `npm run build` and `npm start`, then open [the local app](http://localhost:4173).
+Browser tests start their own local servers and accept `CHROME_PATH` or `LAB_URL` overrides.

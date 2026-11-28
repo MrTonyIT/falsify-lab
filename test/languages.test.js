@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { languages, languageFor } from "../src/languages.js";
 import { build_falsify_prompt } from "../src/prompt.js";
 import { Evaluator } from "../src/evaluator.js";
-import { MockSandbox, dockerArgs, DockerSandbox } from "../src/sandbox.js";
+import { MockSandbox, dockerArgs, DockerSandbox, runtimeFailureFor, requireCompletedContainer, InfrastructureError } from "../src/sandbox.js";
 import { LabService, examples } from "../server/service.js";
 import { readJsonl } from "../src/logging.js";
 import { smokeProblem } from "../fixtures/sum-problem.js";
@@ -58,6 +58,30 @@ test("the evaluator sends the target language only to the target and aborts comp
   assert.equal(sandbox.calls.at(-1).options.language, "cpp");
   assert(sandbox.calls.slice(0, -1).every((c) => !c.options.language));
 });
+test("JVM and V8 heap exhaustion requires a corresponding failed VM exit", () => {
+  const jvm = 'Exception in thread "main" java.lang.OutOfMemoryError: Java heap space\n';
+  const v8 = "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n";
+  assert.equal(runtimeFailureFor("java", 1, jvm), "memory");
+  for (const language of ["javascript", "typescript"]) {
+    assert.equal(runtimeFailureFor(language, 134, v8), "memory");
+    assert.equal(runtimeFailureFor(language, 1, v8), null);
+  }
+  assert.equal(runtimeFailureFor("java", 0, jvm), null);
+  assert.equal(runtimeFailureFor("java", 1, 'Exception in thread "main" java.lang.IllegalStateException: out of memory'), null);
+  assert.equal(runtimeFailureFor("javascript", 134, "aborted"), null);
+  assert.equal(runtimeFailureFor("java", 1, "bounded prefix", true), "diagnostics_truncated");
+  assert.equal(runtimeFailureFor("javascript", 0, v8, true), null);
+  assert.equal(runtimeFailureFor("cpp", 1, jvm), null);
+});
+
+test("unfinished containers and lost Docker client results abort evaluation", () => {
+  const state = { Status: "exited", ExitCode: 1, Error: "" };
+  assert.doesNotThrow(() => requireCompletedContainer(state, 1, false));
+  assert.throws(() => requireCompletedContainer({ ...state, Status: "running" }, 1, false), InfrastructureError);
+  assert.throws(() => requireCompletedContainer(state, 125, false), InfrastructureError);
+  assert.doesNotThrow(() => requireCompletedContainer(state, null, true));
+});
+
 test("compiled sandbox retains isolation and permits execution only in its bounded work mount", () => {
   const normal = dockerArgs("python", "test", {
     seconds: 30,
@@ -232,6 +256,18 @@ test(
       multilang: true,
     });
     assert(bad.compileFailed);
+    const reserved = await sandbox.run("process.exit(87)", Buffer.alloc(0), {
+      language: "javascript", multilang: true,
+    });
+    assert(reserved.crashed && !reserved.compileFailed);
+    const heapExamples = {
+      java: "public class Main { public static void main(String[] args) { System.out.println(new byte[300 * 1024 * 1024].length); } }",
+      javascript: "console.log(Array.from({length: 1300}, () => new Array(100000).fill(0)).length);",
+    };
+    for (const [language, code] of Object.entries(heapExamples)) {
+      const result = await sandbox.run(code, Buffer.alloc(0), { language, multilang: true });
+      assert(result.mle, language + ": " + result.stderr);
+    }
     const timeout = await sandbox.run("while(true){}", Buffer.alloc(0), {
       language: "javascript",
       multilang: true,

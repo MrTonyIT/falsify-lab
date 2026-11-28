@@ -1687,6 +1687,115 @@ select:hover {
   color: #9f8fae;
   margin-top: 4px;
 }
+.oracle-setup select {
+  display: block;
+  margin: 8px 0;
+  max-width: 100%;
+}
+.example-guide {
+  padding: 14px 18px;
+  border-top: 1px solid #36303e;
+  color: #b6a8c4;
+}
+.example-sample {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.example-sample strong,
+.attempt-explanation strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ddd3e6;
+}
+.example-sample pre {
+  margin: 6px 0 0;
+  font: 12px/1.5 "JetBrains Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.example-guide summary {
+  width: fit-content;
+  margin-top: 12px;
+  color: #c3a9ee;
+  cursor: pointer;
+  font-size: 12px;
+}
+.example-guide p,
+.attempt-explanation p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.attempt-explanation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid #8d70b8;
+  color: #c0b4cd;
+}
+.attempt-explanation svg {
+  flex-shrink: 0;
+  color: #bd9de6;
+}
+.result-provenance {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #bbadc7;
+}
+.budget-details {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #bbadc7;
+}
+.budget-details dd {
+  margin: 0;
+  color: #ddd3e6;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.practice-form {
+  margin-top: 8px;
+}
+.practice-form label {
+  display: block;
+  margin: 12px 0 5px;
+  font-size: 12px;
+  color: #ddd3e6;
+}
+.practice-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 12px;
+  color: #ddd3e6;
+  background: #111217;
+  border: 1px solid #42394b;
+  border-radius: 6px;
+  font: 12px/1.5 "JetBrains Mono", monospace;
+  resize: vertical;
+}
+.practice-form button {
+  margin: 8px 0;
+}
+.practice-form [role="alert"] {
+  color: #f1bea2;
+}
+.practice-result {
+  margin-top: 4px;
+  border-top: 1px solid #36303e;
+  padding-top: 9px;
+  font-size: 13px;
+}
+.practice-result .example-sample {
+  margin-top: 8px;
+}
 .oracle-setup textarea {
   display: block;
   width: 100%;

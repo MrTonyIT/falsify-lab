@@ -1,16 +1,19 @@
 # FALSIFY LAB
 
-**Status: early research prototype.** Local demonstration is available; real runtimes,
-model performance and public-service readiness are not yet validated. Start with
-[current evidence and continuation notes](docs/PROJECT_STATUS.md) and the
-[research/engineering roadmap](docs/ROADMAP.md).
+Find the input that breaks a competitive-programming solution. The local app includes
+three guided examples in English and Vietnamese. Try your own inputs, follow a
+scripted counterexample search, or configure Docker and a model provider for a live run.
+
+[Hướng dẫn tiếng Việt](docs/BAT_DAU.md) · [Verification status](docs/PROJECT_STATUS.md) · [Research roadmap](docs/ROADMAP.md)
 
 Repository guidance: [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).
-The private project has not selected an open-source license.
+The project has not selected an open-source license.
 
 An interactive adversarial code laboratory around the AI Falsifier engine. Open **http://localhost:4173** for the Playground, streamed execution pipeline, counterexamples, run history, benchmark analytics, Track 2 matrices and system health.
 
 ## Open the web application
+
+Use Node.js 22.13+ (22 LTS) or 24 LTS.
 
 ```sh
 npm ci
@@ -18,25 +21,37 @@ npm run build
 npm start
 ```
 
-The API serves the built React application and SSE stream on one local port. The initial **Demo** mode is ready to use: click **FALSIFY CODE** to run the bundled example through the existing engine with a scripted provider and sandbox fixture. It makes no paid calls and does not execute arbitrary pasted Python. Demo results are labeled and excluded from official metrics.
+Open [the local app](http://localhost:4173). In **Demo**, choose a signed-sum example
+or **The last maximum**. Open **Try your input** to compare the expected output
+with the bundled algorithm on a case of your own. The exercise checks the full
+input constraints and computes both outputs locally using the example's authored model.
+Click **FALSIFY CODE** for a scripted run with per-attempt explanations and saved
+history. Both activities work offline after installation and require no API key.
 
-**Live playground** accepts custom code. It requires Linux Docker, a configured provider, and an oracle for the problem: either the bundled sum problem, an existing corpus entry, or your Python validator plus three independent reference solutions. Custom code is never labeled known-wrong. Model credentials stay on the server. See [web integration](docs/WEB_INTEGRATION.md) for configuration, API boundaries and validation evidence.
+**Live playground** runs your code in Linux Docker using a configured model provider.
+Choose a bundled or corpus problem, or supply a Python input validator, three
+reference solutions and the output checker for a custom problem. Run details record
+who supplied the references. The web server keeps its spending ledger across restarts.
+See [web integration](docs/WEB_INTEGRATION.md) for setup and supported problem types.
 
 The top-right language selector offers English, Vietnamese, Spanish, French, German, Portuguese, Japanese, Korean, Simplified Chinese, Arabic, Hindi and Russian. It remembers your choice and preserves active runs and source code. English and Vietnamese have the broadest coverage; the other ten translate core controls and use a visible English fallback for advanced content. This is an extensible catalogue, not a claim to translate every language.
 
 In **Live playground**, choose a source language below the editor: Python, C, C++17, JavaScript, TypeScript, Java, Go, Rust, C# (Mono), Ruby or PHP. These adapters accept single-file console programs using stdin/stdout, without external packages. They do not test arbitrary websites, mobile apps or multi-file projects. Demo fixtures and official benchmarks keep their Python protocol. See [languages and runtimes](docs/LANGUAGES.md) for setup and current verification limits.
 
-For frontend development, run `npm start` and `npm run dev` in separate terminals. `npm run test:e2e` runs browser checks against the running application (Chrome path can be configured through `CHROME_PATH`; URL through `LAB_URL`). The browser script covers streamed progress, KILL and SURVIVED, JSONL-backed metrics, history, errors and mobile navigation.
+For frontend development, run `npm start` and `npm run dev` in separate terminals.
+After a production build, `npm run test:e2e` and `npm run test:languages` each
+start an isolated local server. They use Playwright Chromium or locally installed
+Chrome. See [Contributing](CONTRIBUTING.md) for browser setup.
 
 ## Benchmark engine
 
 **Official benchmark: NOT RUN.** This harness measures whether an LLM can generate valid counterexamples for known-wrong Python competitive-programming submissions. It implements the supplied v2.0 protocol; no paid benchmark or real Codeforces corpus was run during development.
 
-The core flow is generator → validator → three independent references → target → checker. Track 1 permits three DEV-only attempts. Track 2 cross-runs generated tests against DEV submissions, freezes a greedy set-cover suite, then evaluates held-out submissions. Optional black-box generation sees only statement and constraints. Random baselines use 3 and 50 tests with reproducible seeds and the same evaluator.
+The core flow is generator → validator → three references → target → checker. Track 1 permits three DEV-only attempts. Track 2 cross-runs generated tests against DEV submissions, freezes a greedy set-cover suite, then evaluates held-out submissions. Optional black-box generation sees only statement and constraints. Random baselines use 3 and 50 tests with reproducible seeds and the same evaluator.
 
 ## Run locally
 
-Node.js 22+ is sufficient for core/mock tests. The benchmark engine remains dependency-free; the web product adds React, Motion, Monaco, Recharts and build/test tooling, pinned by `package-lock.json`.
+Core tests use Node's built-in test runner. The web application uses React, Motion, Monaco and Recharts. Dependency versions are pinned in `package-lock.json`.
 
 ```sh
 npm test
@@ -45,7 +60,7 @@ node src/cli.js report --out results/smoke
 node src/cli.js help
 ```
 
-The smoke command is a deterministic mock workflow, not Python execution and not a research result. It writes canonical JSONL plus `report.html` and `report.json`. Choose a fresh output directory for each run. On this Windows workspace Node is at `C:\Program Files\nodejs\node.exe` if it is not on PATH.
+The smoke command exercises the benchmark using deterministic fixtures. It writes JSONL evidence, `report.html` and `report.json`. Choose a fresh output directory for each run.
 
 Real Python execution requires Linux Docker:
 

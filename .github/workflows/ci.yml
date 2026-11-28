@@ -12,7 +12,7 @@ concurrency:
 jobs:
   test-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,3 +22,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - run: npm run test:languages
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: artifacts/
+          if-no-files-found: ignore

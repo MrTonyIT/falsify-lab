@@ -7,14 +7,11 @@ correct conclusions before adding languages or publishing a public service.
 
 - [ ] Build both Docker images and run all real integration tests. Record versions,
       image identities, failures and verified language coverage.
-- [ ] Distinguish user-supplied references from independently verified references;
-      different source strings do not establish independence or correctness.
-- [ ] Add/restrict checker profiles for float tolerance and multiple valid outputs.
-      Reject unsupported problem classes instead of silently applying token equality.
+- [x] Store reference provenance in new runs and display it with the checker. Corpus references carry author and acceptance declarations. Custom references carry their supplied source.
+- [x] Require explicit token or line comparison for custom single-answer tasks. Reject unsupported checker profiles and declared excluded categories.
 - [ ] Distinguish Java/Node internal memory failures and other infrastructure failures
       from algorithmic crashes. Verify with targeted real programs.
-- [ ] Make budget accounting durable across restart and reconcile uncertain provider
-      charges. Audit admission locking before any concurrent-user deployment.
+- [x] Persist local web reservations before provider dispatch, support manual reconciliation, and test simultaneous run admission.
 
 Exit criterion: a reviewed supported-problem contract and reproducible real executions
 without known misclassification in the test corpus; all unverified scope stated explicitly.
@@ -43,8 +40,8 @@ Relevant research (starting points, not an exhaustive literature review):
 
 ## P2 — User value
 
-- [ ] Choose the first audience: competitive-programming learners, problem setters or researchers.
-- [ ] For learners, offer reviewed problems so they need not write three reference solutions.
+- [x] Provide a local entry point for competitive-programming learners.
+- [x] Bundle signed-sum and array-maximum exercises with validators, references, custom-input practice and explanations for each scripted attempt.
 - [ ] Evaluate whether small counterexamples and progressive hints improve debugging and learning.
 - [ ] Measure time to first useful result, successful fixes, repeat use and cost per verified useful bug.
 - [ ] Review translated terminology with fluent users; expand coverage based on observed demand.

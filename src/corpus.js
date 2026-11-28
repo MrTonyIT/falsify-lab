@@ -46,7 +46,7 @@ export async function loadCorpus(manifestPath,options={}) {
   for(const entry of manifest.problems) {
     const pluginPath=within(root,entry.plugin),plugin=await import(pathToFileURL(pluginPath).href);
     const load=async s=>{const code=await readFile(within(root,s.source),'utf8');assert(!s.sha256||s.sha256===sha256(code),'Source hash mismatch');return {...s,code};};
-    const p={...entry,validator:plugin.validate,randomGenerator:plugin.randomGenerator,validatorCases:plugin.validatorCases,validatorHash:sha256(await readFile(pluginPath)),randomHash:sha256(String(plugin.randomGenerator)),checker:checkerFor(entry.checkerName),references:await Promise.all(entry.references.map(load)),dev:await Promise.all(entry.dev.map(load)),heldOut:await Promise.all(entry.heldOut.map(load))};
+    const p={...entry,oracleSource:'corpus',validator:plugin.validate,randomGenerator:plugin.randomGenerator,validatorCases:plugin.validatorCases,validatorHash:sha256(await readFile(pluginPath)),randomHash:sha256(String(plugin.randomGenerator)),checker:checkerFor(entry.checkerName),references:await Promise.all(entry.references.map(load)),dev:await Promise.all(entry.dev.map(load)),heldOut:await Promise.all(entry.heldOut.map(load))};
     problems.push(validateProblem(p,options));
   }
   assert(new Set(problems.map(p=>p.id)).size===problems.length,'Duplicate problem IDs');

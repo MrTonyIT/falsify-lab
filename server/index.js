@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { resolve, join, extname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LabService, ApiError, examples } from "./service.js";
+import { checkLessonInput } from "../fixtures/demo-catalog.js";
 const project = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -14,6 +15,15 @@ const mime = {
   ".ttf": "font/ttf",
 };
 async function body(req) {
+  if (
+    req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !==
+    "application/json"
+  )
+    throw new ApiError(
+      415,
+      "JSON_REQUIRED",
+      "Use an application/json request.",
+    );
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
@@ -74,15 +84,29 @@ export async function createLabServer(options = {}) {
           return json(await service.status());
         if (req.method === "GET" && url.pathname === "/api/examples")
           return json(examples);
+        const practice = url.pathname.match(
+          /^\/api\/examples\/([\w-]+)\/check$/,
+        );
+        if (req.method === "POST" && practice) {
+          if (!examples.some((entry) => entry.id === practice[1]))
+            throw new ApiError(
+              404,
+              "EXAMPLE_NOT_FOUND",
+              "This example was not found.",
+            );
+          const payload = await body(req);
+          const result = checkLessonInput(practice[1], payload?.input);
+          if (!result)
+            throw new ApiError(
+              422,
+              "INVALID_EXAMPLE_INPUT",
+              "Check the input format and limits in the problem statement.",
+            );
+          return json(result);
+        }
         if (req.method === "GET" && url.pathname === "/api/problems")
           return json(service.problemList());
         if (req.method === "POST" && url.pathname === "/api/falsify") {
-          if (!req.headers["content-type"]?.startsWith("application/json"))
-            throw new ApiError(
-              415,
-              "JSON_REQUIRED",
-              "Use an application/json request.",
-            );
           return json(await service.start(await body(req)), 202);
         }
         if (req.method === "GET" && url.pathname === "/api/runs")

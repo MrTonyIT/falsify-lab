@@ -7,5 +7,8 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://127.0.0.1:4173" },
   },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: {
+    chunkSizeWarningLimit: 1500,
+    license: { fileName: "THIRD-PARTY-LICENSES.md" },
+  },
 });

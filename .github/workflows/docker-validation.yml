@@ -1,6 +1,19 @@
 name: Docker runtime validation
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'sandbox/**'
+      - 'fixtures/**'
+      - 'src/sandbox.js'
+      - 'src/evaluator.js'
+      - 'src/languages.js'
+      - 'test/docker.test.js'
+      - 'test/languages.test.js'
+      - 'test/demo-catalog.test.js'
+      - '.github/workflows/docker-validation.yml'
 permissions:
   contents: read
 jobs:
@@ -8,8 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: npm
@@ -20,3 +35,18 @@ jobs:
         env:
           FALSIFIER_DOCKER_TEST: '1'
           FALSIFIER_MULTILANG_TEST: '1'
+      - name: Record the verified images and toolchains
+        run: |
+          {
+            echo '### Verified runtime environment'
+            echo '~~~text'
+            git rev-parse HEAD
+            docker --version
+            docker image inspect ai-falsifier-python:local ai-falsifier-multilang:local --format '{{.RepoTags}} {{.Id}}'
+            docker run --rm --read-only --network none ai-falsifier-python:local python --version
+            docker run --rm --read-only --network none ai-falsifier-multilang:local sh -ec '
+              gcc -dumpfullversion; g++ -dumpfullversion; node --version; tsc --version
+              javac -version; go version; rustc --version; mcs --version; ruby --version; php --version
+            '
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

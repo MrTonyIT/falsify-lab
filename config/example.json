@@ -8,7 +8,7 @@
   "temperature": null,
   "responseCache": false,
   "costLimitUsd": 10,
-  "pricing": {"input": 0, "cachedInput": 0, "output": 0},
+  "pricing": {"input": null, "cachedInput": null, "output": null},
   "allowRuntimeError": false,
   "sandboxImage": "ai-falsifier-python:local"
 }

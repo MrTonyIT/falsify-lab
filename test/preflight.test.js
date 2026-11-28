@@ -10,7 +10,8 @@ test('preflight accepts complete bound evidence and rejects stale source evidenc
   // Synthetic records for gate testing only; these are never benchmark measurements.
   const problems=Array.from({length:30},(_,i)=>{
     const p=smokeProblem();p.id='p'+i;p.division=['A','B','C'][Math.floor(i/10)];p.publishedAt='2020-01-01';p.eligibilityReviewed=true;
-    p.references=p.references.map(r=>({...r,language:'Python 3'}));
+    p.oracleSource='corpus';
+    p.references=p.references.map((r,j)=>({...r,language:'Python 3',author:'test-author-'+j,verdict:'ACCEPTED'}));
     const make=(n,split)=>Array.from({length:n},(_,j)=>({...p.dev[0],id:split+j,split,code:p.dev[0].code+'\n# '+split+j,origin:'human'}));
     p.dev=make(15,'dev');p.heldOut=make(10,'held-out');return p;
   });

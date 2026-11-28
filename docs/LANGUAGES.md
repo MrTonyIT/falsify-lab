@@ -51,10 +51,14 @@ Live playground checks Python syntax or compiles/checks the other languages **be
 
 ## Verification
 
+Java runs with a 256 MiB heap and Node uses a 256 MiB old-space limit. Either VM can exhaust its own heap before the container reaches its 1 GiB limit. The adapter treats a failed Java process with an uncaught `OutOfMemoryError`, or a Node abort with V8's fatal JavaScript heap message, as a memory failure. Both yield an inconclusive target verdict. The host retains up to 64 KiB of stderr. When those exit statuses coincide with truncated diagnostics and the cause is unclear, the result is also inconclusive. Programs control their stderr, so these signatures are conservative hints. Other runtime-specific failure messages still need validation. [Oracle memory diagnostics](https://docs.oracle.com/en/java/javase/25/troubleshoot/troubleshooting-memory-leaks.html) · [Node CLI and heap diagnostics](https://nodejs.org/docs/latest-v18.x/api/cli.html)
+
+The multi-language launcher maps an ordinary nonzero target exit to status 1 and preserves signal termination separately. A compiler killed by a signal, a missing tool, or incomplete Docker state aborts evaluation. Rebuild the multi-language image after updating the launcher. This changes how failed multi-language targets are classified in new runs. Historical verdicts retain their original classification.
+
 ```sh
 npm test
 npm run build
-# Requires the app running on localhost:4173 and Chrome:
+# Each browser check starts a local server and uses Chromium or Chrome.
 npm run test:e2e
 npm run test:languages
 ```
@@ -69,4 +73,4 @@ $env:FALSIFIER_MULTILANG_TEST='1'
 npm test
 ```
 
-The multi-language integration test covers stdin/stdout for all ten additional languages plus compilation errors, timeout and read-only isolation. Both Docker integration tests are skipped by default. **Docker is absent from this development machine; no actual compiler/container test or paid model call was performed here.** Unit/API and browser checks do not substitute for those integration checks. The server continues to bind to loopback; localization does not publish the service on the public internet.
+The opt-in multi-language test exercises stdin/stdout for ten additional languages, compilation errors, explicit process exits, read-only isolation, timeout and Java/Node heap exhaustion. The Python checks cover sandbox behavior and parity with the maximum lesson. GitHub's Linux runner built both images and passed these checks. Local runs opt in using the flags above. [Docker test evidence](https://github.com/MrTonyIT/falsify-lab/actions/runs/46152327210)

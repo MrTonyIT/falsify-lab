@@ -1,7 +1,7 @@
 """Trusted launcher. Source and input enter only the isolated Docker container.
 
-87 = compile failure, 88 = missing tool/launcher failure, 142 = resource timeout.
-Those reserved statuses are never correctness kills, even if user code emits one.
+86 = launcher memory failure, 87 = compile failure, 88 = tool/launcher failure,
+142 = resource timeout. Ordinary nonzero target exit statuses map to 1.
 """
 import base64
 import json
@@ -39,6 +39,8 @@ def main():
         # Compiler messages go to the host's bounded stderr, never candidate stdout.
         compiled = subprocess.run(compile_cmd, stdin=subprocess.DEVNULL,
                                   stdout=sys.stderr, stderr=sys.stderr, timeout=20)
+        if compiled.returncode < 0:
+            return 88
         if compiled.returncode:
             return 87
         if payload.get('prepareOnly'):
@@ -47,7 +49,9 @@ def main():
             data.write(base64.b64decode(payload['input']))
             data.seek(0)
             result = subprocess.run(run_cmd, stdin=data, timeout=payload['runSeconds'])
-        return result.returncode if result.returncode >= 0 else 128 - result.returncode
+        if result.returncode < 0:
+            return 128 - result.returncode
+        return 1 if result.returncode else 0
 
 try:
     sys.exit(main())

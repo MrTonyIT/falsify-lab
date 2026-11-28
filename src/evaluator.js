@@ -17,7 +17,7 @@ export class Evaluator {
     await this.onEvent(validation.ok?'validation_passed':'validation_failed',{});
     if(!validation.ok) return {verdict:V.INVALID_INPUT,detail:'validator_rejected',data,semanticSize:null};
     assert(validation.semanticSize==null || Number.isFinite(validation.semanticSize) && validation.semanticSize>=0,'Invalid semantic size');
-    assert(problem.references.length===3 && new Set(problem.references.map(r=>r.author)).size===3,'Three independent reference authors required');
+    assert(problem.references.length===3,'Three reference solutions required');
     const refs=[];
     await this.onEvent('references_started',{});
     for(const reference of problem.references) refs.push(await this.sandbox.run(reference.code,data,{role:'reference',seconds:LIMITS.runSeconds}));
@@ -35,6 +35,7 @@ export class Evaluator {
     await this.onEvent('checker_started',{});
     let verdict,detail;
     if(got.timedOut || got.mle || got.overflow) {verdict=V.INCONCLUSIVE;detail='target_resource_limit';}
+    else if(got.uncertainFailure) {verdict=V.INCONCLUSIVE;detail='runtime_diagnostics_truncated';}
     else if(got.crashed) {verdict=V.KILL;detail='target_crash';}
     else if(!problem.checker(prepared.expected,got.stdout)) {verdict=V.KILL;detail='wrong_answer';}
     else {verdict=V.SURVIVED;detail='correct_on_candidate';}

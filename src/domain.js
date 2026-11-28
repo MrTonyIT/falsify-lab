@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkerFor } from './checkers.js';
 
 export const Verdict = Object.freeze({ KILL:'kill', SURVIVED:'survived', INVALID_INPUT:'invalid', GEN_FAILED:'gen_failed', UNUSABLE:'unusable', INCONCLUSIVE:'inconclusive' });
 export const sha256 = value => 'sha256:' + createHash('sha256').update(value).digest('hex');
@@ -16,9 +17,16 @@ export function devTarget(submission) {
 export function validateProblem(p, { official=false, allowRuntimeError=false }={}) {
   publicProblem(p);
   assert(['A','B','C'].includes(p.division), 'Div2 A/B/C required');
-  assert(typeof p.validator === 'function' && typeof p.checker === 'function', 'Validator/checker required');
+  assert(typeof p.validator === 'function', 'Input validator required');
+  assert(p.checker === checkerFor(p.checkerName), 'Checker must match the declared comparison profile');
   assert(p.references?.length === 3, 'Exactly three references required');
-  assert(new Set(p.references.map(r=>r.author)).size === 3 && p.references.every(r=>r.author && r.verdict==='ACCEPTED' && typeof r.code==='string'), 'References must be ACCEPTED from three named authors');
+  assert(p.references.every(r => typeof r.code === 'string' && r.code.trim()), 'Reference source required');
+  assert(new Set(p.references.map(r => r.code.replace(/\r\n/g, '\n').trim())).size === 3, 'Three distinct reference sources required');
+  if (official || p.oracleSource !== 'bundled') {
+    assert(p.references.every(r => typeof r.author === 'string' && r.author.trim() && r.verdict === 'ACCEPTED') &&
+      new Set(p.references.map(r => r.author.trim())).size === 3, 'Corpus references must be declared ACCEPTED from three named authors');
+  }
+  assert(!p.exclusions?.length, 'Unsupported problem category');
   const subs=[...p.dev,...p.heldOut];
   assert(new Set(subs.map(s=>String(s.id))).size === subs.length, 'Submission IDs overlap');
   assert(new Set(subs.map(s=>sha256(s.code))).size === subs.length, 'Duplicate source across corpus partitions');
@@ -31,9 +39,9 @@ export function validateProblem(p, { official=false, allowRuntimeError=false }={
     if (official) assert(s.origin==='human', 'Synthetic/mutant sources excluded from human corpus');
   }
   if (official) {
+    assert(p.oracleSource == null || p.oracleSource === 'corpus', 'Official runs require corpus references');
     assert(p.dev.length===15 && p.heldOut.length===10, 'Official split is 15 DEV / 10 held-out');
     assert(p.publishedAt && p.semanticSizeDefinition && p.samples?.length, 'Problem metadata incomplete');
-    assert(!p.exclusions?.length, 'Unsupported problem category');
     assert(p.eligibilityReviewed===true, 'Manual eligibility review required: no interactive, print-any, float output, file I/O or image-dependent statement');
     assert(p.references.every(r=>/python|pypy/i.test(r.language)), 'Python references required');
   }

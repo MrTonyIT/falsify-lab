@@ -1,4 +1,5 @@
 import { languages } from "../../src/languages.js";
+import { version } from "../../package.json";
 import { LanguageSelector, useLocale, t, formatNumber } from "./i18n";
 import React, {
   useState,
@@ -99,7 +100,7 @@ const stages = [
   },
   {
     label: "3 reference solutions",
-    hint: "Independent oracle agreement",
+    hint: "Compare reference outputs",
     icon: Network,
     start: "references_started",
     finish: "references_agreed",
@@ -283,10 +284,142 @@ function Pipeline({ events = [], attempt = 0, running = false }: any) {
     </div>
   );
 }
-function Result({ job, selected, setSelected, notify, newRun }: any) {
+const oracleLabels: Record<string, string> = {
+  bundled: "Bundled references",
+  corpus: "Corpus references",
+  user_supplied: "User-supplied references",
+};
+const checkerLabels: Record<string, string> = {
+  tokens: "Token comparison",
+  lines: "Line comparison",
+};
+
+function ExampleGuide({ example }: any) {
+  const [input, setInput] = useState<string>(example.sample.input);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<{
+    matches: boolean;
+    expected: string;
+    actual: string;
+  } | null>(null);
+  async function checkInput(event: React.FormEvent) {
+    event.preventDefault();
+    if (checking) return;
+    setChecking(true);
+    setError("");
+    setResult(null);
+    try {
+      setResult(
+        await api("/examples/" + encodeURIComponent(example.id) + "/check", {
+          input,
+        }),
+      );
+    } catch (e) {
+      setError(
+        e instanceof Error && !(e instanceof TypeError)
+          ? e.message
+          : "Could not reach the local server.",
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
+  return (
+    <div className="example-guide" data-testid="example-guide">
+      <div className="example-sample">
+        <div>
+          <strong>{t("Sample input")}</strong>
+          <pre>{example.sample.input.trimEnd()}</pre>
+        </div>
+        <div>
+          <strong>{t("Sample output")}</strong>
+          <pre>{example.sample.output.trimEnd()}</pre>
+        </div>
+      </div>
+      <details>
+        <summary>{t("Show a hint")}</summary>
+        <p>{t(example.hint)}</p>
+      </details>
+      <details>
+        <summary>{t("Try your input")}</summary>
+        <form
+          className="practice-form"
+          onSubmit={checkInput}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.stopPropagation();
+              e.preventDefault();
+              e.currentTarget.requestSubmit();
+            }
+          }}
+        >
+          <p>
+            {t(
+              "Change the sample to test a new case. This exercise models the bundled algorithm and accepts input data only. Pasted code is never executed.",
+            )}
+          </p>
+          <label htmlFor="practice-input">{t("Practice input")}</label>
+          <textarea
+            id="practice-input"
+            rows={3}
+            spellCheck={false}
+            maxLength={4096}
+            value={input}
+            disabled={checking}
+            aria-invalid={!!error}
+            aria-describedby={error ? "practice-error" : undefined}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setError("");
+              setResult(null);
+            }}
+          />
+          <button type="submit" className="button" disabled={checking}>
+            {checking ? t("Checking…") : t("Check input")}
+          </button>
+          {error && (
+            <p id="practice-error" data-testid="practice-error" role="alert">
+              {t(error)}
+            </p>
+          )}
+          {result && (
+            <div
+              className="practice-result"
+              data-testid="practice-result"
+              role="status"
+            >
+              <strong>
+                {t(
+                  result.matches ? "The outputs match." : "The outputs differ.",
+                )}
+              </strong>
+              <div className="example-sample">
+                <div>
+                  <strong>{t("Expected output")}</strong>
+                  <pre className="practice-expected">{result.expected}</pre>
+                </div>
+                <div>
+                  <strong>{t("Bundled algorithm output")}</strong>
+                  <pre className="practice-actual">{result.actual}</pre>
+                </div>
+              </div>
+            </div>
+          )}
+        </form>
+      </details>
+    </div>
+  );
+}
+
+function Result({ job, selected, notify, newRun }: any) {
   const attempt = job?.attempts?.[selected] ?? job?.attempts?.at(-1);
   if (!attempt) return null;
   const killed = attempt.verdict === "kill";
+  const searchExhausted =
+    job.status === "finished" &&
+    !job.final?.killed &&
+    attempt.attempt === job.attempts.at(-1)?.attempt;
   return (
     <motion.section
       className={"result-card panel " + (killed ? "kill-result" : "")}
@@ -307,16 +440,18 @@ function Result({ job, selected, setSelected, notify, newRun }: any) {
           <h2>
             {killed
               ? t("Counterexample found.")
-              : job.status === "finished"
+              : searchExhausted
                 ? t(
                     "No counterexample found within the configured attempt budget.",
                   )
-                : t("The search continues.")}
+                : attempt.verdict === "survived"
+                  ? t("Outputs match on this input.")
+                  : t("No verdict on correctness for this input.")}
           </h2>
         </div>
         <Badge value={attempt.verdict} />
       </div>
-      {!killed && job.status === "finished" && (
+      {searchExhausted && (
         <p className="result-note">
           {job.knownWrong
             ? t(
@@ -334,7 +469,7 @@ function Result({ job, selected, setSelected, notify, newRun }: any) {
       )}
       <div className="result-outputs">
         <CodePanel
-          label={t("COUNTEREXAMPLE INPUT")}
+          label={t(killed ? "COUNTEREXAMPLE INPUT" : "TEST INPUT")}
           value={attempt.input}
           truncated={attempt.input_truncated}
           notify={notify}
@@ -352,6 +487,32 @@ function Result({ job, selected, setSelected, notify, newRun }: any) {
           notify={notify}
         />
       </div>
+      {job.mode === "demo" && attempt.explanation && (
+        <aside
+          className="attempt-explanation"
+          data-testid="attempt-explanation"
+        >
+          <BookOpen size={17} aria-hidden="true" />
+          <div>
+            <strong>{t("Why this case matters")}</strong>
+            <p>{t(attempt.explanation)}</p>
+          </div>
+        </aside>
+      )}
+      {(job.oracleSource || job.checkerName) && (
+        <p className="result-provenance">
+          {[oracleLabels[job.oracleSource], checkerLabels[job.checkerName]]
+            .filter(Boolean)
+            .map((label) => t(label))
+            .join(" · ")}
+          {job.oracleSource === "user_supplied" && (
+            <>
+              {" "}
+              · {t("This verdict is relative to the references you supplied.")}
+            </>
+          )}
+        </p>
+      )}
       <div className="result-facts">
         <span>
           <Timer size={14} />
@@ -422,6 +583,7 @@ function App() {
     [oracle, setOracle] = useState("example");
   const [validator, setValidator] = useState(""),
     [references, setReferences] = useState(["", "", ""]),
+    [checkerName, setCheckerName] = useState(""),
     [paid, setPaid] = useState(false),
     [problemId, setProblemId] = useState(""),
     [submissionId, setSubmissionId] = useState("");
@@ -466,11 +628,17 @@ function App() {
     }
   }, []);
   function loadExample(example: any) {
+    if (busy) return;
     setLanguage("python");
     setStatement(example.statement);
     setConstraints(example.constraints);
     setCode(example.code);
     setOracle("example");
+    setProblemId("");
+    setSubmissionId("");
+    setJob(null);
+    setSelected(0);
+    setTab("statement");
     setError("");
   }
   useEffect(() => {
@@ -544,6 +712,9 @@ function App() {
         constraints,
         code,
         oracle,
+        ...(mode === "playground" && oracle === "custom" && !problemId
+          ? { checkerName }
+          : {}),
         validator,
         references,
         allowPaid: paid,
@@ -662,6 +833,21 @@ function App() {
       (runFilter === "kill" ? r.final?.killed : r.verdict === runFilter),
   );
   const isPlayground = page === "Playground";
+  const currentExample = examples.find(
+    (e) =>
+      language === "python" &&
+      e.code === code &&
+      e.statement === statement &&
+      e.constraints === constraints,
+  );
+  const problemText = tab === "statement" ? statement : constraints;
+  const displayProblemText =
+    mode === "demo" && currentExample ? t(problemText) : problemText;
+  const usd = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 5,
+  });
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-shell">
@@ -807,7 +993,7 @@ function App() {
                         <div className="eyebrow">
                           <span className="violet-dot" />
                           {t(" AI ADVERSARIAL CODE LABORATORY ")}
-                          <span className="version">{t("V0.1")}</span>
+                          <span className="version">v{version}</span>
                         </div>
                         <h1>
                           {t("Find the input your code")}
@@ -846,7 +1032,7 @@ function App() {
                       <div className="toolbar-actions">
                         <select
                           aria-label={t("Load example")}
-                          value=""
+                          value={currentExample?.id ?? ""}
                           onChange={(e) => {
                             const example = examples.find(
                               (x) => x.id === e.target.value,
@@ -856,7 +1042,7 @@ function App() {
                               notify("Example loaded");
                             }
                           }}
-                          disabled={busy}
+                          disabled={busy || mode === "benchmark"}
                         >
                           <option value="">{t("Load an example")}</option>
                           {examples.map((e) => (
@@ -869,12 +1055,15 @@ function App() {
                           className="icon-button"
                           title={t("Clear editors")}
                           aria-label={t("Clear editors")}
-                          disabled={busy}
+                          disabled={busy || mode === "benchmark"}
                           onClick={() => {
                             setStatement("");
                             setConstraints("");
                             setCode("");
                             setOracle("custom");
+                            setProblemId("");
+                            setSubmissionId("");
+                            setJob(null);
                           }}
                         >
                           <Trash2 size={16} />
@@ -916,16 +1105,17 @@ function App() {
                                 : t("Problem constraints")
                             }
                             className="problem-textarea"
-                            value={
-                              tab === "statement" ? statement : constraints
-                            }
+                            value={displayProblemText}
                             onChange={(e) => {
                               (tab === "statement"
                                 ? setStatement
                                 : setConstraints)(e.target.value);
                               setOracle("custom");
+                              setProblemId("");
+                              setSubmissionId("");
                             }}
                             disabled={busy || mode === "benchmark"}
+                            readOnly={mode === "demo" && !!currentExample}
                             placeholder={
                               tab === "statement"
                                 ? t("Describe the programming problem…")
@@ -944,13 +1134,15 @@ function App() {
                                   "Every constraint is enforced by the configured validator.",
                                 )}
                             <span>
-                              {
-                                (tab === "statement" ? statement : constraints)
-                                  .length
-                              }{" "}
-                              {t("chars")}
+                              {displayProblemText.length} {t("chars")}
                             </span>
                           </div>
+                          {mode === "demo" && currentExample && (
+                            <ExampleGuide
+                              key={currentExample.id}
+                              example={currentExample}
+                            />
+                          )}
                         </section>
                         <section className="panel code-panel">
                           <div className="panel-heading">
@@ -978,7 +1170,11 @@ function App() {
                               value={code}
                               onChange={setCode}
                               height={278}
-                              readOnly={busy || mode === "benchmark"}
+                              readOnly={
+                                busy ||
+                                mode === "benchmark" ||
+                                (mode === "demo" && !!currentExample)
+                              }
                             />
                           </Suspense>
                           <div className="language-config">
@@ -1000,7 +1196,9 @@ function App() {
                             <small>
                               {t(
                                 mode !== "playground"
-                                  ? "Choose Live playground to test other languages."
+                                  ? mode === "demo"
+                                    ? "Choose Live playground to edit code or test another language."
+                                    : "Choose Live playground to test other languages."
                                   : "Single-file console programs · stdin / stdout · no external packages.",
                               )}
                             </small>
@@ -1056,54 +1254,94 @@ function App() {
                             <summary>
                               <ShieldCheck size={16} />
                               {t(" Verification setup")}{" "}
-                              <Badge
-                                value={oracle === "example" ? "passed" : "idle"}
-                              >
-                                {oracle === "example"
-                                  ? t("EXAMPLE ORACLE")
-                                  : t("CUSTOM ORACLE")}
+                              <Badge value="idle">
+                                {t(
+                                  problemId
+                                    ? "Corpus references"
+                                    : oracle === "example"
+                                      ? "Bundled references"
+                                      : "User-supplied references",
+                                )}
                               </Badge>
                               <ChevronDown size={15} />
                             </summary>
-                            <p>
-                              {t(
-                                "To verify a custom problem, provide an input validator and three independently authored reference solutions. These run only inside Docker and are never sent to the model.",
-                              )}
-                            </p>
-                            <label>
-                              {t("Python validator")}{" "}
-                              <small>
-                                {t(
-                                  "Read input from stdin. Exit 0 for valid, nonzero for invalid.",
-                                )}
-                              </small>
-                              <textarea
-                                value={validator}
-                                onChange={(e) => setValidator(e.target.value)}
-                                placeholder={t(
-                                  "import sys\\n# Validate every constraint\\n# sys.exit(1) for invalid input",
-                                )}
-                              />
-                            </label>
-                            {references.map((value, i) => (
-                              <label key={i}>
-                                {t("Reference solution ")}
-                                {i + 1}
-                                <textarea
-                                  value={value}
-                                  onChange={(e) =>
-                                    setReferences((r) =>
-                                      r.map((v, j) =>
-                                        i === j ? e.target.value : v,
-                                      ),
-                                    )
-                                  }
-                                  placeholder={t(
-                                    "Paste an independent accepted Python solution…",
+                            {oracle === "custom" && !problemId ? (
+                              <>
+                                <p>
+                                  {t(
+                                    "Provide a Python input validator and three distinct reference programs. They run inside Docker. The checker compares your program with their agreed output.",
                                   )}
-                                />
-                              </label>
-                            ))}
+                                </p>
+                                <label>
+                                  {t("Output comparison")}
+                                  <select
+                                    aria-label={t("Output comparison")}
+                                    value={checkerName}
+                                    onChange={(e) =>
+                                      setCheckerName(e.target.value)
+                                    }
+                                    disabled={busy}
+                                  >
+                                    <option value="">
+                                      {t("Choose a comparison")}
+                                    </option>
+                                    <option value="tokens">
+                                      {t("Token comparison")}
+                                    </option>
+                                    <option value="lines">
+                                      {t("Line comparison")}
+                                    </option>
+                                  </select>
+                                  <small>
+                                    {t(
+                                      "Choose a task with one expected answer. Tokens ignore whitespace and YES/NO letter case. Lines ignore trailing spaces and trailing newlines. Float tolerance and multiple valid answers are unsupported.",
+                                    )}
+                                  </small>
+                                </label>
+                                <label>
+                                  {t("Python validator")}{" "}
+                                  <small>
+                                    {t(
+                                      "Read input from stdin. Exit 0 for valid, nonzero for invalid.",
+                                    )}
+                                  </small>
+                                  <textarea
+                                    value={validator}
+                                    onChange={(e) =>
+                                      setValidator(e.target.value)
+                                    }
+                                    placeholder={t(
+                                      "import sys\\n# Validate every constraint\\n# sys.exit(1) for invalid input",
+                                    )}
+                                  />
+                                </label>
+                                {references.map((value, i) => (
+                                  <label key={i}>
+                                    {t("Reference solution ")}
+                                    {i + 1}
+                                    <textarea
+                                      value={value}
+                                      onChange={(e) =>
+                                        setReferences((r) =>
+                                          r.map((v, j) =>
+                                            i === j ? e.target.value : v,
+                                          ),
+                                        )
+                                      }
+                                      placeholder={t(
+                                        "Paste a reference program…",
+                                      )}
+                                    />
+                                  </label>
+                                ))}
+                              </>
+                            ) : (
+                              <p>
+                                {t(
+                                  "The selected problem supplies its validator, three reference programs and output comparison.",
+                                )}
+                              </p>
+                            )}
                           </details>
                         )}
                       </div>
@@ -1251,9 +1489,7 @@ function App() {
                                   <strong>
                                     {mode === "demo"
                                       ? t("Try the complete flow, safely.")
-                                      : t(
-                                          "Isolated execution. Verified results.",
-                                        )}
+                                      : t("Isolated execution")}
                                   </strong>
                                   <p>
                                     {mode === "demo"
@@ -1261,7 +1497,7 @@ function App() {
                                           "Bundled examples · simulated Python · no paid calls. Your benchmark data stays separate.",
                                         )
                                       : t(
-                                          "Live mode needs Docker, a model provider and a verified problem oracle.",
+                                          "Live mode needs Docker, a model provider and references for the selected problem.",
                                         )}
                                   </p>
                                 </div>
@@ -1463,7 +1699,6 @@ function App() {
                     <Result
                       job={job}
                       selected={selected}
-                      setSelected={setSelected}
                       notify={notify}
                       newRun={() => {
                         setJob(null);
@@ -1477,9 +1712,7 @@ function App() {
                         {t(" Correctness over confidence.")}
                       </span>
                       <span>
-                        {t(
-                          "Valid input. Independent references. Reproducible results.",
-                        )}
+                        {t("Input validation and reference output comparison")}
                       </span>
                     </div>
                   </>
@@ -1591,7 +1824,11 @@ function App() {
                                     )}
                                   </td>
                                   <td className="mono">{r.attempts} / 3</td>
-                                  <td className="mono">${r.cost.toFixed(4)}</td>
+                                  <td className="mono">
+                                    {r.cost == null
+                                      ? "—"
+                                      : "$" + r.cost.toFixed(4)}
+                                  </td>
                                   <td className="mono">
                                     {(r.elapsed_ms / 1000).toFixed(1)}
                                     {t("s")}
@@ -1978,14 +2215,14 @@ function App() {
                           icon: ShieldCheck,
                           state: `${status?.validators ?? 0} corpus validators`,
                           good: status?.validators > 0,
-                          text: "The bundled demo has its own complete fixture validator.",
+                          text: "Each bundled problem has an input validator.",
                         },
                         {
                           name: "Reference oracle",
                           icon: Network,
                           state: `${status?.references ?? 0} corpus references`,
                           good: status?.references > 0,
-                          text: "Three independent accepted solutions per problem.",
+                          text: "Corpus reference metadata comes from the local manifest.",
                         },
                         {
                           name: "Results storage",
@@ -2020,6 +2257,28 @@ function App() {
                           <p>{t(text)}</p>
                         </div>
                       ))}
+                      {status?.budget && (
+                        <div className="panel system-card">
+                          <div className="system-card-top">
+                            <Coins size={20} />
+                          </div>
+                          <h3>{t("Live playground budget")}</h3>
+                          <dl className="budget-details">
+                            <dt>{t("Recorded spend")}</dt>
+                            <dd>{usd.format(status.budget.spent)}</dd>
+                            <dt>{t("Limit")}</dt>
+                            <dd>{usd.format(status.budget.limit)}</dd>
+                            <dt>{t("Unsettled calls")}</dt>
+                            <dd>{status.budget.pending}</dd>
+                          </dl>
+                          {status.budget.pending > 0 && (
+                            <p>
+                              {t("Check the pending charge with")}{" "}
+                              <code>npm run budget -- status</code>.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <section className="panel runtime-panel">
                       <div className="panel-heading">
@@ -2107,10 +2366,10 @@ function App() {
                         <div>
                           <span>03</span>
                           <div>
-                            <h3>{t("Choose a verified oracle")}</h3>
+                            <h3>{t("Choose reference solutions")}</h3>
                             <p>
                               {t(
-                                "Load a curated corpus with FALSIFIER_CORPUS, use the bundled sum problem, or add a validator and three reference solutions in the Playground.",
+                                "Load a corpus with FALSIFIER_CORPUS, choose a bundled problem, or supply a validator and three reference programs in the Playground.",
                               )}
                             </p>
                             <code>npm run start</code>
@@ -2137,7 +2396,7 @@ function App() {
             <span>
               <span className="status-dot" />
               {t(" Local environment ")}
-              <span>·</span> {t("v0.1")}
+              <span>·</span> v{version}
             </span>
           </footer>
         </div>

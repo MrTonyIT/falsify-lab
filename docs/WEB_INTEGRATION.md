@@ -4,7 +4,9 @@ Repository inspection: existing engine is Node ESM, with Python programs execute
 
 Optional event observers were added to the existing loop/evaluator. Defaults are no-ops; the benchmark remains unchanged. Custom playground prompts say correctness is unknown. Expected/actual outputs may be displayed to the local operator, but are never inserted into LLM feedback.
 
-Demo mode is a clearly labeled, deterministic provider/sandbox fixture exercising the actual loop, validator, three-reference agreement, checker and JSONL. Only bundled example sources are supported in demo. It does not execute arbitrary Python, call a model or create official benchmark metrics. Real mode accepts a supported corpus problem or custom statement/constraints with a Python validator and three independent Python references. All pasted Python, including validators, executes only in Docker. Generic statement-only validation/oracle generation is not scientifically sound and is not fabricated.
+Demo runs replay authored inputs and outputs through the validator, three-reference agreement, checker and JSONL pipeline. Input practice accepts new input for a selected lesson, validates it with the same problem validator, and computes outputs using a local model of the bundled algorithm. Practice leaves history and official metrics untouched.
+
+Live runs use Linux Docker. Supported tasks have one expected answer under the selected output comparison. For a custom oracle, provide a Python validator, three distinct Python reference sources and an explicit `checkerName`. Use `tokens` for whitespace-separated tokens with case-insensitive YES/NO or `lines` to preserve line boundaries and ignore trailing whitespace. Floating tolerance and multiple valid answers require a different checker. Run history and new JSONL records identify the source as bundled, corpus or user-supplied. Corpus acceptance and authorship come from the manifest. Agreement alone does not establish independent authorship or correctness.
 
 The API binds to loopback, validates Host/Origin, rejects cross-origin mutation, limits bodies and concurrent jobs, and exposes no credential or reference-source endpoints. Credentials/configuration stay in local environment files. This is a local single-user product, not an authenticated public deployment.
 
@@ -15,9 +17,9 @@ The API binds to loopback, validates Host/Origin, rejects cross-origin mutation,
 Optional server environment:
 
 ```powershell
-$env:FALSIFIER_CONFIG='D:\project 1\private\model.json'
+$env:FALSIFIER_CONFIG='private/model.json'
 $env:FALSIFIER_API_KEY='your-provider-key'
-$env:FALSIFIER_CORPUS='D:\project 1\private\corpus.json'
+$env:FALSIFIER_CORPUS='private/corpus.json'
 npm start
 ```
 
@@ -29,7 +31,8 @@ Configure the model using `config/example.json` as the schema, with real endpoin
 |---|---|
 | GET /api/health | API liveness |
 | GET /api/system/status | Actual Docker/model/corpus/storage state |
-| GET /api/examples | The two explicitly authored demonstration examples |
+| GET /api/examples | Bundled examples with sources, samples, hints and attempt explanations |
+| POST /api/examples/:id/check | Check a UTF-8 input of up to 4096 bytes. Submit `{"input":"..."}` and receive `matches`, `expected` and `actual`. Invalid cases return HTTP 422. |
 | GET /api/problems | Public statement/constraints and DEV targets only |
 | POST /api/falsify | Validate input, create job, call the existing engine |
 | GET /api/runs | Stored web run summaries |
@@ -40,10 +43,18 @@ Configure the model using `config/example.json` as the schema, with real endpoin
 
 Each web run writes existing `attempts.jsonl`, `finals.jsonl` and `events.jsonl`, plus `stream.jsonl` for UI events and an atomic `web.json` snapshot for history. Generated candidate/output previews are capped at 65,536 characters; truncated inputs cannot be copied as if complete. Generator scripts remain copyable. Run failures do not trigger silent provider retries. Server restart marks interrupted jobs as failed. Live playground and interactive DEV runs do not become official benchmark evidence; the official CLI preflight remains required.
 
+## Web spending and reconciliation
+
+All paid web calls share the configured limit in USD across restarts, models and price changes in one results directory. Before sending a request the server commits a reservation to `results/web-budget.sqlite`. After a response with valid usage, it records the cost at the configured prices. A transport error, unknown usage or interruption leaves the charge pending and blocks additional paid web calls. Demo and local input practice remain available.
+
+Run `npm run budget -- status` to see confirmed spending and pending request IDs. Once the run ends, check the time, run ID and model against the provider's billing records. Record the provider's confirmed USD amount with `npm run budget -- reconcile <id> <amount>`. Enter `0` only if you confirmed there was no charge. The active provider call holds a database lock during processing. A settled charge can only be recorded once.
+
+On upgrade, completed legacy web runs contribute their recorded attempt costs once. An unfinished legacy run appears as one pending entry for its entire cost. Back up the SQLite file with the results directory while the app is stopped. The benchmark CLI has its own per-invocation spending guard.
+
 ## Verification in this workspace
 
 - Production frontend build and TypeScript check passed.
-- 54 core/API/localization tests passed; the two real Docker integration tests remain skipped because Docker is not installed.
+- Unit and API checks cover custom inputs, run admission, restart recovery and billing reconciliation. The [project status](PROJECT_STATUS.md) records test counts and environmental limits.
 - Chromium end-to-end test passed: Monaco loads, payload submitted, streamed stages animate, two-attempt KILL yields input `1 / 1 / -1`, expected `-1`, actual `1`; history and run details persist.
 - Three-attempt survivor flow preserves uncertainty; custom input cannot silently execute as a mock; live mode without credentials returns a readable error.
 - Benchmarks/Analytics/Test Suites/System/Settings were opened and visually reviewed. Metrics default to NOT RUN, with a separate measured-demo dataset selector. Mobile layout/navigation tested at 390 px without horizontal page overflow.

@@ -1,23 +1,11 @@
-import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH ??
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  headless: true,
-});
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 1080 },
-  locale: "en-US",
-  reducedMotion: "reduce",
-});
-const page = await context.newPage(),
-  errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-const base = process.env.LAB_URL ?? "http://127.0.0.1:4173";
-try {
-  await page.goto(base + "/#Playground", { waitUntil: "networkidle" });
+import { withBrowserLab } from "./browser-lab.mjs";
+
+await withBrowserLab("web-languages", async (page, base) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(base + "/#Playground");
   await page.locator(".monaco-editor").waitFor();
   const select = page.locator(".locale-picker select");
   assert.equal(await select.locator("option").count(), 12);
@@ -82,7 +70,8 @@ try {
     path: "artifacts/playground-vi.png",
     fullPage: true,
   });
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await select.waitFor();
   assert.equal(await select.inputValue(), "vi");
   await page.locator(".monaco-editor").waitFor();
   await page.getByTestId("falsify").click();
@@ -117,10 +106,9 @@ try {
       exact: false,
     })
     .waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const locale of ["vi", "ar", "de", "ja"]) {
     await select.selectOption(locale);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(400);
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -134,11 +122,12 @@ try {
   }
   await select.selectOption("ar");
   await page.locator(".mobile-menu").click();
-  const sidebar = await page.locator(".sidebar").boundingBox();
-  assert(
-    sidebar.x >= 0 && sidebar.x + sidebar.width <= 391,
-    "RTL navigation remains onscreen",
-  );
+  await page.waitForFunction(() => {
+    const sidebar = document
+      .querySelector(".sidebar.open")
+      ?.getBoundingClientRect();
+    return sidebar && sidebar.left >= 0 && sidebar.right <= innerWidth + 1;
+  });
   await page
     .locator(".sidebar nav button")
     .filter({ hasText: "النظام" })
@@ -175,6 +164,4 @@ try {
   console.log(
     "Languages E2E passed: 12 locales, persistence, code preservation, live SSE switching, 11 source languages, API payload and RTL mobile.",
   );
-} finally {
-  await browser.close();
-}
+});

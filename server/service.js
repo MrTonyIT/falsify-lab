@@ -12,14 +12,21 @@ import { languages, languageFor } from "../src/languages.js";
 import { runPair } from "../src/falsify.js";
 import { Evaluator } from "../src/evaluator.js";
 import { DockerSandbox, MockSandbox } from "../src/sandbox.js";
-import { HttpLLM, MockLLM, Budget } from "../src/llm.js";
+import { HttpLLM, MockLLM } from "../src/llm.js";
 import { JsonlLog, readJsonl } from "../src/logging.js";
 import { metadataFor } from "../src/workflow.js";
 import { loadCorpus } from "../src/corpus.js";
 import { analyze } from "../src/metrics.js";
-import { tokenChecker } from "../src/checkers.js";
-import { assert, sha256, validateConfig } from "../src/domain.js";
-import { smokeProblem } from "../fixtures/sum-problem.js";
+import { checkerFor } from "../src/checkers.js";
+import { sha256, validateConfig } from "../src/domain.js";
+import {
+  examples,
+  demoProblemFor,
+  demoRunnerFor,
+  demoScriptsFor,
+} from "../fixtures/demo-catalog.js";
+
+export { examples };
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -29,31 +36,6 @@ export class ApiError extends Error {
   }
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const demoProblem = smokeProblem();
-export const examples = [
-  {
-    id: "signed-sum",
-    name: "The missing minus sign",
-    tag: "LOGIC BUG",
-    statement: demoProblem.statement,
-    constraints: demoProblem.constraints,
-    code: demoProblem.dev[0].code,
-  },
-  {
-    id: "sum-survivor",
-    name: "A sum that survives",
-    tag: "NO KILL",
-    statement: demoProblem.statement,
-    constraints: demoProblem.constraints,
-    code: demoProblem.references[0].code,
-  },
-];
-const generatorScripts = [
-  'print("1\\n2\\n1 2")',
-  'print("1\\n1\\n-1")',
-  'print("1\\n2\\n-3 2")',
-];
-const generatorInputs = ["1\n2\n1 2\n", "1\n1\n-1\n", "1\n2\n-3 2\n"];
 const text = (value, max = 65536) =>
   Buffer.from(value ?? "")
     .toString("utf8")
@@ -85,7 +67,6 @@ export class LabService {
           JSON.parse(await readFile(this.configPath, "utf8")),
         );
         this.sandbox = new DockerSandbox({ image: this.config.sandboxImage });
-        this.budget = new Budget(this.config.costLimitUsd);
       } catch {
         this.config = null;
         this.configError =
@@ -121,6 +102,26 @@ export class LabService {
           this.storageWarning = "A saved web run could not be read.";
       }
     }
+    if (this.config) {
+      try {
+        if (this.storageWarning) throw new Error(this.storageWarning);
+        const path = join(this.root, "web-budget.sqlite");
+        const { WebBudget } = await import("./web-budget.js");
+        const hasPaidHistory = [...this.jobs.values()].some(
+          (job) => job.budgetVersion === 1,
+        );
+        this.budget = new WebBudget(path, this.config.costLimitUsd, {
+          allowCreate: !hasPaidHistory,
+        });
+        for (const job of this.jobs.values())
+          this.budget.importPreviousRun(job);
+      } catch {
+        this.budget?.close();
+        this.budget = null;
+        this.configError =
+          "Live billing history could not be opened. Check the saved runs and web-budget.sqlite.";
+      }
+    }
   }
   async status() {
     let sandbox;
@@ -151,7 +152,7 @@ export class LabService {
       sandbox,
       provider: {
         status:
-          this.config && process.env.FALSIFIER_API_KEY
+          this.config && this.budget && process.env.FALSIFIER_API_KEY
             ? "configured"
             : "not_configured",
         model: this.config?.model ?? null,
@@ -169,9 +170,7 @@ export class LabService {
       storage: this.storageWarning ? "warning" : "available",
       activeJob: this.active,
       demo: "available",
-      budget: this.budget
-        ? { limit: this.budget.limit, spent: this.budget.spent }
-        : null,
+      budget: this.budget?.status() ?? null,
     };
   }
   problemList() {
@@ -180,6 +179,8 @@ export class LabService {
       statement: p.statement,
       constraints: p.constraints,
       division: p.division,
+      oracleSource: p.oracleSource,
+      checkerName: p.checkerName,
       dev: p.dev.map((s) => ({ id: s.id, code: s.code })),
     }));
   }
@@ -187,8 +188,11 @@ export class LabService {
     return {
       id: job.id,
       title: job.title,
+      exampleId: job.exampleId,
       mode: job.mode,
       language: job.language ?? "python",
+      oracleSource: job.oracleSource ?? null,
+      checkerName: job.checkerName ?? null,
       status: job.status,
       createdAt: job.createdAt,
       model: job.model,
@@ -196,7 +200,12 @@ export class LabService {
       attempts: job.attempts.length,
       verdict: job.attempts.at(-1)?.verdict ?? null,
       elapsed_ms: job.elapsed_ms,
-      cost: job.attempts.reduce((n, a) => n + a.cost_usd, 0),
+      cost:
+        job.mode !== "demo" && this.budget
+          ? this.budget.costForRun(job.id)
+          : job.mode === "demo" || job.status === "finished"
+            ? job.attempts.reduce((n, a) => n + a.cost_usd, 0)
+            : null,
       error: job.error,
     };
   }
@@ -244,7 +253,7 @@ export class LabService {
         "RUN_ACTIVE",
         "A run is already active. Wait for it to finish before starting another.",
       );
-    if (!["demo", "playground", "benchmark"].includes(payload.mode))
+    if (!["demo", "playground", "benchmark"].includes(payload?.mode))
       throw new ApiError(400, "INVALID_MODE", "Choose a valid run mode.");
     for (const key of ["statement", "constraints", "code"])
       if (
@@ -285,9 +294,9 @@ export class LabService {
         throw new ApiError(
           422,
           "DEMO_EXAMPLE_ONLY",
-          "Demo mode supports the two bundled examples. Load an example, or select Live playground to test your own code.",
+          "Load a bundled example for Demo, or select Live playground to test your own code.",
         );
-      problem = smokeProblem();
+      problem = demoProblemFor(example.id);
       target = { ...problem.dev[0], code: example.code, origin: "synthetic" };
     } else if (payload.mode === "benchmark") {
       problem = this.problems.find((p) => p.id === payload.problemId);
@@ -310,15 +319,17 @@ export class LabService {
         throw new ApiError(
           422,
           "ORACLE_MISMATCH",
-          "The statement must match the selected verified oracle. Use a custom oracle for a different problem.",
+          "The statement and constraints must match the selected corpus problem.",
+        );
+      const bundled =
+        payload.oracle === "example" &&
+        examples.find(
+          (entry) =>
+            entry.statement === payload.statement &&
+            entry.constraints === payload.constraints,
         );
       if (selected) problem = selected;
-      else if (
-        payload.oracle === "example" &&
-        payload.statement === demoProblem.statement &&
-        payload.constraints === demoProblem.constraints
-      )
-        problem = smokeProblem();
+      else if (bundled) problem = demoProblemFor(bundled.id);
       else {
         if (
           typeof payload.validator !== "string" ||
@@ -329,22 +340,35 @@ export class LabService {
           payload.references.some(
             (r) => typeof r !== "string" || !r.trim() || r.length > 100000,
           ) ||
-          new Set(payload.references).size !== 3
+          new Set(
+            payload.references.map((code) =>
+              code.replace(/\r\n/g, "\n").trim(),
+            ),
+          ).size !== 3
         )
           throw new ApiError(
             422,
             "ORACLE_REQUIRED",
             "A custom problem needs a Python input validator and three distinct reference solutions. Expand Verification setup to add them.",
           );
+        let checker;
+        try {
+          checker = checkerFor(payload.checkerName);
+        } catch (error) {
+          throw new ApiError(422, "UNSUPPORTED_CHECKER", error.message);
+        }
         problem = {
-          ...smokeProblem(),
           id: "custom-" + randomUUID().slice(0, 8),
+          oracleSource: "user_supplied",
+          checkerName: payload.checkerName,
+          checker,
           statement: payload.statement,
           constraints: payload.constraints,
+          validatorHash: sha256(payload.validator),
+          dev: [],
+          heldOut: [],
           references: payload.references.map((code, i) => ({
             id: "custom-ref-" + i,
-            author: "user-reference-" + i,
-            verdict: "ACCEPTED",
             code,
           })),
           validator: async (data) => {
@@ -375,7 +399,14 @@ export class LabService {
         throw new ApiError(
           503,
           "MODEL_NOT_CONFIGURED",
-          "Live generation needs a configured model provider. Open System for setup. Demo mode is ready now.",
+          status.provider.message ??
+            "Live generation needs a configured model provider. Open System for setup. Demo mode is ready now.",
+        );
+      if (status.budget?.pending)
+        throw new ApiError(
+          409,
+          "BUDGET_PENDING",
+          "A previous provider charge is unsettled. Check npm run budget -- status.",
         );
       if (status.sandbox.status !== "available")
         throw new ApiError(503, "SANDBOX_UNAVAILABLE", status.sandbox.message);
@@ -401,13 +432,17 @@ export class LabService {
     const id = "lab-" + randomUUID().slice(0, 12);
     const job = {
       id,
+      exampleId: example?.id,
       title:
         example?.name ??
         (payload.mode === "benchmark"
           ? problem.id
           : "Custom counterexample search"),
       mode: payload.mode,
+      budgetVersion: payload.mode === "demo" ? undefined : 1,
       language,
+      oracleSource: problem.oracleSource,
+      checkerName: problem.checkerName,
       model:
         payload.mode === "demo"
           ? "Scripted fixture provider"
@@ -420,10 +455,15 @@ export class LabService {
       knownWrong: payload.mode === "benchmark",
       elapsed_ms: 0,
     };
-    await mkdir(join(this.root, id), { recursive: true });
     this.active = id;
-    this.jobs.set(id, job);
-    await this.save(job);
+    try {
+      await mkdir(join(this.root, id));
+      await this.save(job);
+      this.jobs.set(id, job);
+    } catch (error) {
+      this.active = null;
+      throw error;
+    }
     setImmediate(() =>
       this.execute(job, problem, target).catch(async () => {
         job.status = "error";
@@ -473,33 +513,7 @@ export class LabService {
       await log.append("events", { ...metadata, event: "run_started" });
       const sandbox =
         job.mode === "demo"
-          ? new MockSandbox((code, input, options) => {
-              if (options.role === "generator") {
-                const i = generatorScripts.indexOf(code);
-                assert(i >= 0, "Unknown demo generator");
-                return { stdout: Buffer.from(generatorInputs[i]) };
-              }
-              const allowed = [
-                ...problem.references.map((r) => r.code),
-                target.code,
-              ];
-              assert(allowed.includes(code), "Unknown demo source");
-              const values = input
-                .toString()
-                .trim()
-                .split("\n")[2]
-                .split(" ")
-                .map(Number);
-              const sum = values.reduce(
-                (n, v) =>
-                  n +
-                  (options.role === "target" && target.code === examples[0].code
-                    ? Math.abs(v)
-                    : v),
-                0,
-              );
-              return { stdout: Buffer.from(sum + "\n") };
-            })
+          ? new MockSandbox(demoRunnerFor(job.exampleId))
           : {
               run: (code, input, options) => {
                 const multi =
@@ -546,12 +560,18 @@ export class LabService {
         }
         await this.emit(job, "compilation_finished", {});
       }
+      const lesson =
+        job.mode === "demo"
+          ? examples.find((entry) => entry.id === job.exampleId)
+          : null;
       const llm =
         job.mode === "demo"
           ? new MockLLM(
-              generatorScripts.map((s) => "```python\n" + s + "\n```"),
+              demoScriptsFor(job.exampleId).map(
+                (s) => "```python\n" + s + "\n```",
+              ),
             )
-          : new HttpLLM(config, { budget: this.budget });
+          : new HttpLLM(config, { budget: this.budget, runId: job.id });
       const evaluator = new Evaluator(sandbox, { onEvent: observer });
       job.final = await runPair({
         problem,
@@ -566,6 +586,7 @@ export class LabService {
         onEvaluation: async (evaluation, record) => {
           const view = {
             ...record,
+            explanation: lesson?.explanations[record.attempt - 1],
             input: text(evaluation.data),
             expected: text(evaluation.expected),
             actual: text(evaluation.got),

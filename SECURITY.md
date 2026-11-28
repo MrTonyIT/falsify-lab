@@ -16,7 +16,9 @@ credentials, private source code or exploitable infrastructure details in public
 - Never commit `.env*`, private provider settings, corpus submissions or result logs.
 - Model calls transmit the target source and problem text to the configured provider;
   evaluate whether that is appropriate before submitting confidential code.
-- Current cost accounting is process-local; restarting the server resets its counter.
-  Do not treat it as a durable spending cap.
+- Web calls reserve their maximum configured cost in `results/web-budget.sqlite` before dispatch.
+  Keep this database with your run history when backing up or moving the workspace.
+  CLI research commands have a separate per-invocation guard. Set an account-level
+  limit with your provider for spending across applications.
 
 See [the roadmap](docs/ROADMAP.md) for known reliability and operational work.

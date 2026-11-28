@@ -5,7 +5,7 @@ This is an early research prototype. Read [current status](docs/PROJECT_STATUS.m
 
 ## Local checks
 
-Use Node.js 22 or newer:
+Use Node.js 22 LTS (22.13+) or 24 LTS.
 
 ```sh
 npm ci
@@ -14,9 +14,11 @@ npm run build
 npm start
 ```
 
-Browser checks require Chrome and a running server. Set `CHROME_PATH` and `LAB_URL`
-when necessary, then run `npm run test:e2e` and `npm run test:languages` sequentially
-(they share the server's execution slot).
+After the build, run `npm run test:e2e` and `npm run test:languages`. Each starts
+a local server on a free port with temporary results. They use Playwright Chromium
+or an installed Chrome. Use `npx playwright install chromium` to install Chromium
+or `CHROME_PATH` to select a browser executable. Setting `LAB_URL` opts into using
+a running demo server and its history. Run the suites sequentially for a shared server.
 
 Real Docker checks are opt-in; see [runtime setup](docs/LANGUAGES.md).
 CI's unit/API checks do not certify compiler isolation or model performance.
@@ -33,5 +35,5 @@ CI's unit/API checks do not certify compiler isolation or model performance.
   on comparability. Report all skipped checks explicitly.
 - Do not add paid calls to automated CI. Do not silently retry provider calls.
 
-No open-source license has been selected for this private repository. Adding one
-requires a deliberate project-owner decision.
+Project contributions are distributed under the [MIT license](LICENSE).
+Retain the original license notices for third-party code, icons and fonts.

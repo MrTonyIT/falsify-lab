@@ -1,6 +1,7 @@
 {
   "name": "ai-falsifier",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +13,7 @@
     "report": "node src/cli.js report",
     "budget": "node scripts/web-budget.mjs",
     "build": "tsc -p web/tsconfig.json && vite build web --config web/vite.config.ts",
+    "package:portable": "npm run build && node scripts/package-portable.mjs",
     "start": "node server/index.js",
     "dev": "vite web --config web/vite.config.ts",
     "test:e2e": "node scripts/web-smoke.mjs",

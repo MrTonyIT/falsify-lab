@@ -4,6 +4,8 @@ Bạn có thể dùng Falsify Lab để tìm một đầu vào khiến lời gi�
 
 ## Mở ứng dụng
 
+Cách nhanh nhất là tải gói `falsify-lab-*.tar.gz` trong [GitHub Releases](https://github.com/MrTonyIT/falsify-lab/releases/latest). Với Node.js 22 LTS từ 22.13 hoặc 24 LTS đã cài, giải nén gói, mở terminal trong thư mục vừa giải nén rồi chạy `node server/index.js`. Gói đã có sẵn giao diện, phông chữ và các bài luyện. Có thể kiểm tra chữ ký nguồn gốc và mã SHA-256 theo [hướng dẫn xác minh](RELEASE.md).
+
 Cài Node.js dòng 22 LTS từ 22.13 trở lên hoặc dòng 24 LTS. Mở terminal trong thư mục chứa `package.json` và chạy lần lượt các lệnh sau.
 
 ```sh

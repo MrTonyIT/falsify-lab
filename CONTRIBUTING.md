@@ -35,5 +35,5 @@ CI's unit/API checks do not certify compiler isolation or model performance.
   on comparability. Report all skipped checks explicitly.
 - Do not add paid calls to automated CI. Do not silently retry provider calls.
 
-No open-source license has been selected for this private repository. Adding one
-requires a deliberate project-owner decision.
+Project contributions are distributed under the [MIT license](LICENSE).
+Retain the original license notices for third-party code, icons and fonts.

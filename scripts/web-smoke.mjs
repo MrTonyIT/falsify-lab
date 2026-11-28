@@ -135,12 +135,25 @@ await withBrowserLab("web-smoke", async (page, base) => {
   assert.equal(await page.getByTestId("practice-error").count(), 0);
   const desktop = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  assert(
-    await page.evaluate(
+  // Monaco and the responsive panels remeasure after the viewport resize.
+  await page
+    .waitForFunction(
       () => document.documentElement.scrollWidth <= innerWidth + 1,
-    ),
-    "Expanded learner exercise fits the mobile viewport",
-  );
+      undefined,
+      { timeout: 5000 },
+    )
+    .catch(async (error) => {
+      const overflow = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("main *"))
+          .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+          .slice(0, 8)
+          .map((el) => el.tagName + "." + el.className),
+      );
+      throw new Error(
+        "Mobile practice layout overflow: " + overflow.join(", "),
+        { cause: error },
+      );
+    });
   await page.locator(".toast").waitFor({ state: "hidden" });
   await page
     .getByTestId("example-guide")

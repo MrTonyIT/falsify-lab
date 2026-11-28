@@ -30,7 +30,7 @@ export function runtimeFailureFor(language, exitCode, stderr, stderrTruncated = 
 export function dockerArgs(image,name,limits) {
   assert(typeof image==='string' && image && !image.startsWith('-'),'Invalid sandbox image');
   return ['run','--pull=never','--name',name,'--network=none','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=64m',
-    ...(limits.multilang?['--tmpfs','/work:rw,exec,nosuid,nodev,size=256m']:[]),
+    ...(limits.multilang?['--tmpfs','/work:rw,exec,nosuid,nodev,size=256m,uid=65534,gid=65534,mode=0700']:[]),
     '--user','65534:65534','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit',String(LIMITS.pids),
     '--memory',String(limits.memoryBytes),'--memory-swap',String(limits.memoryBytes),
     '--env','PYTHONHASHSEED=12345','--env','PYTHONDONTWRITEBYTECODE=1','--log-driver=none','--interactive',image,

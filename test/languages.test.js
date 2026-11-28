@@ -92,14 +92,14 @@ test("compiled sandbox retains isolation and permits execution only in its bound
     memoryBytes: 1e9,
     multilang: true,
   });
-  assert(!normal.includes("/work:rw,exec,nosuid,nodev,size=256m"));
+  assert(!normal.some((arg) => arg.startsWith("/work:")));
   for (const option of [
     "--network=none",
     "--read-only",
     "--cap-drop=ALL",
     "--security-opt=no-new-privileges",
     "/tmp:rw,noexec,nosuid,nodev,size=64m",
-    "/work:rw,exec,nosuid,nodev,size=256m",
+    "/work:rw,exec,nosuid,nodev,size=256m,uid=65534,gid=65534,mode=0700",
   ])
     assert(multi.includes(option));
 });

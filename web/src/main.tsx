@@ -1,4 +1,5 @@
 import { languages } from "../../src/languages.js";
+import { version } from "../../package.json";
 import { LanguageSelector, useLocale, t, formatNumber } from "./i18n";
 import React, {
   useState,
@@ -992,7 +993,7 @@ function App() {
                         <div className="eyebrow">
                           <span className="violet-dot" />
                           {t(" AI ADVERSARIAL CODE LABORATORY ")}
-                          <span className="version">{t("V0.1")}</span>
+                          <span className="version">v{version}</span>
                         </div>
                         <h1>
                           {t("Find the input your code")}
@@ -2395,7 +2396,7 @@ function App() {
             <span>
               <span className="status-dot" />
               {t(" Local environment ")}
-              <span>·</span> {t("v0.1")}
+              <span>·</span> v{version}
             </span>
           </footer>
         </div>

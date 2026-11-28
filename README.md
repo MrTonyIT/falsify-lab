@@ -1,5 +1,10 @@
 # FALSIFY LAB
 
+[![MIT license](https://img.shields.io/github/license/MrTonyIT/falsify-lab)](LICENSE)
+[![CI](https://github.com/MrTonyIT/falsify-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/ci.yml)
+[![Docker runtimes](https://github.com/MrTonyIT/falsify-lab/actions/workflows/docker-validation.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/docker-validation.yml)
+[![Portable build](https://github.com/MrTonyIT/falsify-lab/actions/workflows/portable.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/portable.yml)
+
 Find the input that breaks a competitive-programming solution. The local app includes
 three guided examples in English and Vietnamese. Try your own inputs, follow a
 scripted counterexample search, or configure Docker and a model provider for a live run.
@@ -7,13 +12,23 @@ scripted counterexample search, or configure Docker and a model provider for a l
 [Hướng dẫn tiếng Việt](docs/BAT_DAU.md) · [Verification status](docs/PROJECT_STATUS.md) · [Research roadmap](docs/ROADMAP.md)
 
 Repository guidance: [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).
-The project has not selected an open-source license.
+Project code is distributed under the [MIT license](LICENSE). Third-party
+components retain their own licenses, included with the downloadable build.
 
 An interactive adversarial code laboratory around the AI Falsifier engine. Open **http://localhost:4173** for the Playground, streamed execution pipeline, counterexamples, run history, benchmark analytics, Track 2 matrices and system health.
 
 ## Open the web application
 
 Use Node.js 22.13+ (22 LTS) or 24 LTS.
+
+**Portable download.** Get the `falsify-lab-*.tar.gz` archive from
+[GitHub Releases](https://github.com/MrTonyIT/falsify-lab/releases/latest),
+extract it, open a terminal inside the extracted folder, and run
+`node server/index.js`. The browser assets and local lessons are included.
+See the [verification instructions](docs/RELEASE.md) for checksums, signed
+build provenance and the dependency inventory.
+
+**From source**
 
 ```sh
 npm ci

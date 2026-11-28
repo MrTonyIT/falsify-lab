@@ -2,6 +2,11 @@
 
 No official corpus has been downloaded or selected. The synthetic sum fixture is authored for tests and is excluded from official runs. The spec does not prescribe 30 named problems, so statements, constraints and validators must be curated against actual selected problems.
 
+New HTML imports use parse5's HTML text and newline rules. Entity references
+are decoded once, line breaks and wrapped sample rows are preserved, and ambiguous
+sample pairs require manual review. Compare fresh imports with the source page
+before freezing their hashes. Existing private manifests retain their original bytes.
+
 1. Choose 10 Div2 A, 10 B, 10 C problems. Record publication date. Reject interactive, print-any, special-checker, floating-output, file-I/O and image-dependent tasks. Replace problems with insufficient qualified Python submissions.
 2. `node src/cli.js fetch --contest 1850 --index B --pages 1 --out private/1850B` caches metadata, HTML, public samples and source pages at no more than one network request every two seconds. This is an example identity, not a recommendation that the problem meets the protocol. Network failures/challenges stop acquisition. No hidden-test endpoint is implemented. Review sample HTML parsing against the page; unsupported entity encodings require manual import.
 3. Review the statement and extract all constraints manually. Source code comes from submission HTML, never the metadata API. Keep all sources/cache under gitignored `private/`. Do not publish attempt logs without reviewing generated scripts for quotations of target code.

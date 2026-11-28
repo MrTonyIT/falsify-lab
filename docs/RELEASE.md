@@ -26,7 +26,8 @@ the archive, inventory and checksums. The SPDX attestation binds the inventory t
 locked production npm dependencies. Node, Docker and system compilers are
 installed separately. Each release includes the project's MIT license, a bundled
 third-party license report under `web/dist/`, and additional notices under
-`licenses/`. [GitHub attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+`licenses/`. The two HTML import libraries include their original MIT and BSD-2-Clause
+notices in their own package directories. [GitHub attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
 ## Build from the checkout
 

@@ -1,21 +1,74 @@
 import { mkdir,readFile,writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assert,sha256 } from './domain.js';
+import { parse } from 'parse5';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 export function decodeHtml(s) {
   const named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
   return s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi,(full,v)=>{if(v[0]==='#')return String.fromCodePoint(v[1].toLowerCase()==='x'?parseInt(v.slice(2),16):parseInt(v.slice(1),10));assert(v in named,`Unsupported HTML entity ${v}; use manual import`);return named[v];});
 }
-export function extractSource(html) {
-  const match=html.match(/<pre\b[^>]*\bid=["']program-source-text["'][^>]*>([\s\S]*?)<\/pre>/i);
-  assert(match,'Source unavailable in HTML (authentication/challenge possible); use manual import');
-  return decodeHtml(match[1].replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,''));
+function* descendants(root) {
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop();
+    yield node;
+    const children = node.childNodes ?? [];
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
 }
+
+function attribute(node, name) {
+  return node.attrs?.find((item) => item.name === name)?.value;
+}
+
+function inlineText(root) {
+  const chunks = [];
+  for (const node of descendants(root)) {
+    if (node === root || node.nodeName === '#comment') continue;
+    if (node.nodeName === '#text') chunks.push(node.value);
+    else if (node.tagName === 'br') chunks.push('\n');
+    else assert(['span', 'code', 'b', 'em', 'strong', 'i'].includes(node.tagName),
+      'Unsupported element in preformatted text; use manual import');
+  }
+  return chunks.join('');
+}
+
+function preText(pre) {
+  const rows = pre.childNodes.filter((node) => node.tagName === 'div');
+  if (!rows.length) return inlineText(pre);
+  assert(pre.childNodes.every((node) => node.tagName === 'div' || node.nodeName === '#comment' ||
+    (node.nodeName === '#text' && !node.value.trim())), 'Mixed sample line formats; use manual import');
+  return rows.map(inlineText).join('\n');
+}
+
+export function extractSource(html) {
+  const blocks = [...descendants(parse(html))].filter((node) =>
+    node.tagName === 'pre' && attribute(node, 'id') === 'program-source-text');
+  assert(blocks.length === 1, 'Expected one source block; use manual import');
+  return preText(blocks[0]);
+}
+
 export function extractSamples(html) {
-  const matches=[...html.matchAll(/<div\s+class=["'](input|output)["'][^>]*>[\s\S]*?<pre[^>]*>([\s\S]*?)<\/pre>/gi)];
-  const samples=[];
-  for(const m of matches){const text=decodeHtml(m[2].replace(/<br\s*\/?>/gi,'\n').replace(/<\/div>\s*<div[^>]*>/gi,'\n').replace(/<[^>]*>/g,''));if(m[1]==='input')samples.push({input:text});else{assert(samples.length&&!('output' in samples.at(-1)),'Unexpected sample HTML');samples.at(-1).output=text;}}
-  assert(samples.length&&samples.every(s=>'output'in s),'Samples could not be parsed; import manually');return samples;
+  const samples = [];
+  for (const section of descendants(parse(html))) {
+    if (section.tagName !== 'div') continue;
+    const classes = (attribute(section, 'class') ?? '').split(/\s+/);
+    const input = classes.includes('input'), output = classes.includes('output');
+    if (!input && !output) continue;
+    const blocks = [...descendants(section)].filter((node) => node.tagName === 'pre');
+    assert(input !== output && blocks.length === 1, 'Ambiguous sample block; use manual import');
+    const value = preText(blocks[0]);
+    const last = samples.at(-1);
+    if (input) {
+      assert(!last || 'output' in last, 'Missing sample output; use manual import');
+      samples.push({ input: value });
+    } else {
+      assert(last && !('output' in last), 'Unexpected sample output; use manual import');
+      last.output = value;
+    }
+  }
+  assert(samples.length && 'output' in samples.at(-1), 'Incomplete sample pairs; use manual import');
+  return samples;
 }
 export class CodeforcesClient {
   constructor(cacheDirectory,{fetchImpl=fetch,intervalMs=2000}={}) {assert(intervalMs>=2000,'Crawl interval must be at least two seconds');this.directory=cacheDirectory;this.fetch=fetchImpl;this.interval=intervalMs;this.last=0;this.queue=Promise.resolve();}

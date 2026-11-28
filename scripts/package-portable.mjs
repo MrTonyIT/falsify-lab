@@ -21,6 +21,8 @@ async function verifyArchive() {
   await mkdir(extracted);
   execFileSync("tar", ["-xzf", join(temp, archive), "-C", extracted]);
   const base = join(extracted, name);
+  const { extractSource } = await import(pathToFileURL(join(base, "src/acquisition.js")));
+  assert.equal(extractSource('<pre id="program-source-text">a &lt; b</pre>'), "a < b");
   const { createLabServer } = await import(
     pathToFileURL(join(base, "server/index.js"))
   );
@@ -81,6 +83,12 @@ try {
   ]);
   for (const file of files) await cp(join(root, file), join(app, file));
   await cp(join(root, "web/dist"), join(app, "web/dist"), { recursive: true });
+  for (const pkg of ["parse5", "entities"]) {
+    for (const entry of ["package.json", "LICENSE", "dist"]) {
+      const path = join("node_modules", pkg, entry);
+      await cp(join(root, path), join(app, path), { recursive: entry === "dist" });
+    }
+  }
   for (const [source, destination] of [
     ["@fontsource/inter/LICENSE", "Inter.txt"],
     ["@fontsource/jetbrains-mono/LICENSE", "JetBrains-Mono.txt"],

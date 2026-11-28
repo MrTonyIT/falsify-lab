@@ -4,6 +4,16 @@ import { smokeProblem,validate } from '../fixtures/sum-problem.js';
 import { testValidator,permutation,tree } from '../src/validators.js';
 import { stratifiedSplit,qualityAudit,corpusIdentity } from '../src/corpus.js';
 import { extractSource,extractSamples,CodeforcesClient } from '../src/acquisition.js';
+
+test('HTML imports preserve encoded code and wrapped sample lines and reject ambiguous structure', () => {
+  assert.equal(extractSource('<pre class="src" id="program-source-text"><span>a &lt; b</span><br>print(&quot;&amp;lt;&quot;)</pre>'),
+    'a < b\nprint("&lt;")');
+  const input = '<div class="example input"><div class="title">Input</div><pre><div>2</div>\n<div></div>\n<div><span>3</span> 4</div></pre></div>';
+  const output = '<div class="output"><pre>7</pre></div>';
+  assert.deepEqual(extractSamples(input + output), [{ input: '2\n\n3 4', output: '7' }]);
+  for (const markup of [output + input, input + input + output, input]) assert.throws(() => extractSamples(markup));
+  assert.throws(() => extractSource('<pre id="program-source-text"><table></table></pre>'));
+});
 import { validateProblem } from '../src/domain.js';
 import { lineChecker } from '../src/checkers.js';
 test('fixture validator enforces aggregate, range and format constraints',async()=>{await testValidator(smokeProblem());assert.equal(validate(Buffer.from('1\n1\n0\nEXTRA')).ok,false);});

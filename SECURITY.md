@@ -10,7 +10,9 @@ credentials, private source code or exploitable infrastructure details in public
 
 - Keep the API bound to loopback until authentication, authorization, queueing and
   resource isolation have been independently reviewed.
-- Untrusted source runs only inside disposable Docker containers. No host fallback.
+- Live and benchmark submissions run in disposable Docker containers. The offline
+  LeetCode page runs JavaScript in QuickJS or a query in a fresh in-memory SQLite
+  database inside a disposable browser worker. Practice code stays in the browser.
 - Real sandbox integration was not executed on the original development machine.
   A successful build or mocked test is not a sandbox security audit.
 - Never commit `.env*`, private provider settings, corpus submissions or result logs.

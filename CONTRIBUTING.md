@@ -14,7 +14,8 @@ npm run build
 npm start
 ```
 
-After the build, run `npm run test:e2e` and `npm run test:languages`. Each starts
+Run `npm run evaluate:two-sum` to reproduce the controlled practice evaluation.
+After the build, run `npm run test:e2e`, `npm run test:leetcode` and `npm run test:languages`. Each starts
 a local server on a free port with temporary results. They use Playwright Chromium
 or an installed Chrome. Use `npx playwright install chromium` to install Chromium
 or `CHROME_PATH` to select a browser executable. Setting `LAB_URL` opts into using

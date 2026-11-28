@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
-import { problems, type PracticeCase, type Outcome } from "./problems";
+import { twoSumExample } from "./two-sum-domain.js";
+import {
+  problems,
+  type PracticeCase,
+  type Outcome,
+  type SearchResult,
+} from "./problems";
+
+const debuggingExample = `function twoSum(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const value = nums[i];
+    if (!value) continue;
+    if (seen.has(target - value)) return [seen.get(target - value), i];
+    seen.set(value, i);
+  }
+  return [];
+}`;
 
 function readDraft(id: string, fallback: string) {
   try {
@@ -17,10 +34,12 @@ export default function Practice() {
   const [entry, setEntry] = useState("solve");
   const [args, setArgs] = useState("[42]");
   const [expected, setExpected] = useState("42");
+  const [twoSumInput, setTwoSumInput] = useState("[[0,5],5]");
   const [results, setResults] = useState<Outcome[]>([]);
   const [samples, setSamples] = useState<PracticeCase[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
   const active = useRef<{ worker: Worker; timer: number } | null>(null);
   function stop() {
     if (active.current) {
@@ -36,6 +55,7 @@ export default function Practice() {
     setResults([]);
     setError("");
     setSamples([]);
+    setSearchResult(null);
   }
   function editCode(value: string) {
     reset();
@@ -44,10 +64,20 @@ export default function Practice() {
       sessionStorage.setItem("falsify.practice." + id, value);
     } catch {}
   }
-  function run() {
+  function run(mode: "fixed" | "search" | "input" = "fixed", source = code) {
     reset();
     try {
       let cases = problem.cases;
+      const search = mode === "search";
+      if (mode === "input") {
+        let parsed;
+        try {
+          parsed = JSON.parse(twoSumInput);
+        } catch {
+          throw new Error("Enter valid JSON for the Two Sum input.");
+        }
+        cases = [twoSumExample(parsed)];
+      }
       if (id === "custom") {
         if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(entry))
           throw new Error("Enter a JavaScript function name.");
@@ -72,10 +102,13 @@ export default function Practice() {
         stop();
         setBusy(false);
       };
-      const timer = window.setTimeout(() => {
-        finish();
-        setError("Time limit exceeded.");
-      }, 7000);
+      const timer = window.setTimeout(
+        () => {
+          finish();
+          setError("Time limit exceeded.");
+        },
+        search ? 30000 : 10000,
+      );
       active.current = { worker, timer };
       setBusy(true);
       setSamples(cases);
@@ -83,6 +116,7 @@ export default function Practice() {
         if (worker !== active.current?.worker) return;
         finish();
         if (data.error) setError(data.error);
+        else if (data.searchResult) setSearchResult(data.searchResult);
         else setResults(data.results);
       };
       worker.onerror = () => {
@@ -92,9 +126,10 @@ export default function Practice() {
       };
       worker.postMessage({
         id,
-        code,
+        code: source,
+        search,
         entry,
-        customCase: id === "custom" ? cases[0] : undefined,
+        customCase: id === "custom" || mode === "input" ? cases[0] : undefined,
       });
     } catch (err) {
       stop();
@@ -102,7 +137,16 @@ export default function Practice() {
       setError(err instanceof Error ? err.message : String(err));
     }
   }
-  const visibleCases = id === "custom" ? samples : problem.cases;
+  const visibleCases = searchResult
+    ? searchResult.sample
+      ? [searchResult.sample]
+      : []
+    : samples.length
+      ? samples
+      : problem.cases;
+  const visibleResults = searchResult?.outcome
+    ? [searchResult.outcome]
+    : results;
   return (
     <section className="lc-practice">
       <header>
@@ -193,10 +237,30 @@ export default function Practice() {
           <button
             className="primary-button"
             disabled={!code.trim() || busy}
-            onClick={run}
+            onClick={() => run()}
           >
             {busy ? t("Running…") : t("Run local cases")}
           </button>
+          {id === "two-sum" && (
+            <>
+              <button
+                disabled={busy || !code.trim()}
+                onClick={() => run("search")}
+              >
+                {t("Search small inputs")}
+              </button>
+              {!busy && (!code.trim() || code === problem.starter) && (
+                <button
+                  onClick={() => {
+                    editCode(debuggingExample);
+                    run("fixed", debuggingExample);
+                  }}
+                >
+                  {t("Try a debugging example")}
+                </button>
+              )}
+            </>
+          )}
           {busy && <button onClick={reset}>{t("Cancel")}</button>}
           <span role="status">
             {results.length > 0 &&
@@ -205,8 +269,52 @@ export default function Practice() {
                 results.length +
                 " " +
                 t("local cases passed")}
+            {searchResult && (
+              <>
+                {t(
+                  searchResult.outcome?.error
+                    ? "Search stopped on an execution error."
+                    : searchResult.sample
+                      ? "Counterexample found."
+                      : "All inputs in this domain passed.",
+                )}{" "}
+                {searchResult.checked} {t("inputs checked")}
+              </>
+            )}
           </span>
         </div>
+        {id === "two-sum" && (
+          <p>
+            {t(
+              "Small-input search checks every array of length 2 or 3 with values from −2 to 2 and exactly one valid pair for the target. It stops at the first failure.",
+            )}
+          </p>
+        )}
+        {id === "two-sum" && (
+          <details>
+            <summary>{t("Try your own Two Sum input")}</summary>
+            <div className="lc-fields">
+              <label>
+                {t("Array and target (JSON)")}
+                <input
+                  dir="ltr"
+                  value={twoSumInput}
+                  maxLength={150000}
+                  onChange={(e) => {
+                    reset();
+                    setTwoSumInput(e.target.value);
+                  }}
+                />
+              </label>
+              <button
+                disabled={busy || !code.trim()}
+                onClick={() => run("input")}
+              >
+                {t("Check this input")}
+              </button>
+            </div>
+          </details>
+        )}
         {error && (
           <p role="alert" className="error-text">
             {t(error)}
@@ -218,9 +326,11 @@ export default function Practice() {
           <article className="panel" key={i}>
             <h3>
               {t("Case")} {i + 1}{" "}
-              {results[i] && (
-                <span className={results[i].passed ? "lc-pass" : "lc-fail"}>
-                  {results[i].passed ? t("Passed") : t("Failed")}
+              {visibleResults[i] && (
+                <span
+                  className={visibleResults[i].passed ? "lc-pass" : "lc-fail"}
+                >
+                  {visibleResults[i].passed ? t("Passed") : t("Failed")}
                 </span>
               )}
             </h3>
@@ -233,19 +343,25 @@ export default function Practice() {
               <dd>
                 <code>{JSON.stringify(sample.expected)}</code>
               </dd>
-              {results[i] && (
+              {visibleResults[i] && (
                 <>
                   <dt>{t("Actual")}</dt>
                   <dd>
                     <code>
-                      {results[i].error
-                        ? t(results[i].error)
-                        : JSON.stringify(results[i].actual)}
+                      {visibleResults[i].error
+                        ? t(visibleResults[i].error)
+                        : JSON.stringify(visibleResults[i].actual)}
                     </code>
                   </dd>
                 </>
               )}
             </dl>
+            {visibleResults[i] && !visibleResults[i].passed && sample.hint && (
+              <details>
+                <summary>{t("Show a hint")}</summary>
+                <p>{t(sample.hint)}</p>
+              </details>
+            )}
           </article>
         ))}
       </div>

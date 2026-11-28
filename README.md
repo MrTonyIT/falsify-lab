@@ -12,7 +12,11 @@ scripted counterexample search, or configure Docker and a model provider for a l
 
 Open **LeetCode** in the sidebar to run a pasted JavaScript solution for Two Sum,
 Reverse Linked List, LRU Cache or First Bad Version, or a SQLite query for
-Combine Two Tables. The browser runs 16 local cases across these five problems.
+Combine Two Tables. The browser runs 29 fixed cases across these five problems.
+For a first exercise, select **Two Sum → Try a debugging example**, inspect the failed
+case and open its hint. Edit the solution and check your fix. **Search small inputs**
+can try all 265 valid inputs in a bounded domain. You can also enter a larger array
+and target directly. [Measured coverage](docs/PRACTICE_EVALUATION.md) · [Vietnamese user pilot](docs/COMMUNITY_PILOT.md)
 You can also check a synchronous JavaScript function against your own JSON arguments
 and expected result. These checks run offline and do not submit to LeetCode.
 
@@ -61,7 +65,7 @@ The top-right language selector offers English, Vietnamese, Spanish, French, Ger
 In **Live playground**, choose a source language below the editor: Python, C, C++17, JavaScript, TypeScript, Java, Go, Rust, C# (Mono), Ruby or PHP. These adapters accept single-file console programs using stdin/stdout, without external packages. They do not test arbitrary websites, mobile apps or multi-file projects. Demo fixtures and official benchmarks keep their Python protocol. See [languages and runtimes](docs/LANGUAGES.md) for setup and current verification limits.
 
 For frontend development, run `npm start` and `npm run dev` in separate terminals.
-After a production build, `npm run test:e2e` and `npm run test:languages` each
+After a production build, `npm run test:e2e`, `npm run test:leetcode` and `npm run test:languages` each
 start an isolated local server. They use Playwright Chromium or locally installed
 Chrome. See [Contributing](CONTRIBUTING.md) for browser setup.
 

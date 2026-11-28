@@ -5,8 +5,8 @@ correct conclusions before adding languages or publishing a public service.
 
 ## P0 — Correctness and real execution
 
-- [ ] Build both Docker images and run all real integration tests. Record versions,
-      image identities, failures and verified language coverage.
+- [x] Build both Docker images and run all real integration tests. The workflow records
+      image identities and toolchain versions. [Verified run](https://github.com/MrTonyIT/falsify-lab/actions/runs/46155810595)
 - [x] Store reference provenance in new runs and display it with the checker. Corpus references carry author and acceptance declarations. Custom references carry their supplied source.
 - [x] Require explicit token or line comparison for custom single-answer tasks. Reject unsupported checker profiles and declared excluded categories.
 - [ ] Distinguish Java/Node internal memory failures and other infrastructure failures
@@ -43,6 +43,7 @@ Relevant research (starting points, not an exhaustive literature review):
 - [x] Provide a local entry point for competitive-programming learners.
 - [x] Bundle signed-sum and array-maximum exercises with validators, references, custom-input practice and explanations for each scripted attempt.
 - [ ] Evaluate whether small counterexamples and progressive hints improve debugging and learning.
+      The [learner pilot](COMMUNITY_PILOT.md) defines the first observation protocol.
 - [ ] Measure time to first useful result, successful fixes, repeat use and cost per verified useful bug.
 - [ ] Review translated terminology with fluent users; expand coverage based on observed demand.
 

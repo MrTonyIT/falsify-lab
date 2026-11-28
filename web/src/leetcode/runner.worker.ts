@@ -9,7 +9,15 @@ import { matches, problems, type PracticeCase, type Outcome } from "./problems";
 import { smallTwoSumCases } from "./two-sum-domain.js";
 
 function errorText(error: unknown) {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
+  // QuickJS returns guest exceptions as plain objects in the browser worker.
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
+  )
+    return error.message.slice(0, 500);
+  return String(error).slice(0, 500);
 }
 
 const drivers = {

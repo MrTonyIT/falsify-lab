@@ -33,6 +33,17 @@ Phần thử đầu vào tính kết quả bằng mô hình cục bộ của thu
 
 ## Kiểm tra mã của bạn
 
+Trong mục **LeetCode**, chọn bài, dán lời giải rồi bấm **Chạy kiểm thử**.
+Ứng dụng có 16 ca cục bộ cho năm bài. Two Sum chấp nhận hai thứ tự của cặp chỉ số.
+Reverse Linked List, LRU Cache và First Bad Version được cấp sẵn danh sách liên kết,
+chuỗi thao tác hoặc hàm kiểm tra phiên bản. Với Combine Two Tables, hãy nhập
+một truy vấn tương thích SQLite. Kết quả hiện dưới từng ca cùng đầu vào và đáp án mong đợi.
+
+Để thử bài dạng hàm khác, chọn **Hàm JavaScript tự chọn**, nhập tên hàm, mảng tham số JSON
+và kết quả mong đợi. Ví dụ, hàm `function add(a,b) { return a+b; }` nhận `[2,3]`
+và trả về `5`. Bộ chạy này dùng trình duyệt, không cần Docker hoặc khóa API.
+Điểm hiển thị chỉ phản ánh các ca cục bộ. LeetCode chấm riêng khi bạn nộp bài trên nền tảng của họ.
+
 Trong **Live playground**, trình chạy thật cần Linux Docker, ảnh môi trường của ngôn ngữ tương ứng và nhà cung cấp mô hình đã cấu hình. Với bài có sẵn, bạn có thể dùng lại bộ đối chiếu đi kèm. Với bài tự nhập, hãy cung cấp bộ xác thực đầu vào Python, ba lời giải tham chiếu khác nhau và chọn so theo token hoặc theo dòng. Hai cách so này dành cho bài có một đáp án xác định. Chất lượng kết luận phụ thuộc vào các lời giải tham chiếu bạn cung cấp.
 
 Mục **Hệ thống** hiển thị tình trạng môi trường và ngân sách. Các lượt gọi mô hình trong ứng dụng web chỉ bắt đầu khi bạn bật tùy chọn trả phí. Hướng dẫn cấu hình, đối soát chi phí và dựng môi trường có trong [tài liệu tích hợp web](WEB_INTEGRATION.md) và [tài liệu môi trường thực thi](LANGUAGES.md).

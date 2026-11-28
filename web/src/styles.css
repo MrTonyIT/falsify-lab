@@ -20,6 +20,24 @@
   --green: #83c5a3;
   color-scheme: dark;
 }
+.lc-practice { display: grid; gap: 18px; }
+.lc-practice header p, .lc-cases dt { color: var(--muted); }
+.lc-editor, .lc-cases article { min-width: 0; padding: 20px; }
+.lc-fields, .lc-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; }
+.lc-fields { margin-bottom: 15px; }
+.lc-fields a { color: var(--violet); padding-bottom: 8px; }
+.lc-practice label { display: grid; gap: 7px; min-width: 0; }
+.lc-practice :is(select,input,textarea) { background: var(--bg); color: inherit; border: 1px solid var(--line); padding: 9px; border-radius: 6px; max-width: 100%; }
+.lc-source textarea { min-height: 185px; resize: vertical; width: 100%; font: 13px/1.6 "JetBrains Mono", monospace; }
+.lc-actions { align-items: center; margin-top: 15px; }
+.lc-actions button { padding: 9px 16px; border-radius: 6px; background: var(--surface-raised); }
+.lc-actions .primary-button { background: var(--violet); color: var(--bg); }
+.lc-cases { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+.lc-cases h3 { display: flex; justify-content: space-between; }
+.lc-cases dl { margin-bottom: 0; }
+.lc-cases dd { margin: 3px 0 10px; overflow-wrap: anywhere; direction: ltr; text-align: start; }
+.lc-pass {color: var(--green);}
+.lc-fail {color: var(--pink);}
 .locale-picker {
   display: flex;
   align-items: center;

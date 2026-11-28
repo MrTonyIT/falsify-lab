@@ -4,6 +4,7 @@
 [![CI](https://github.com/MrTonyIT/falsify-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/ci.yml)
 [![Docker runtimes](https://github.com/MrTonyIT/falsify-lab/actions/workflows/docker-validation.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/docker-validation.yml)
 [![Portable build](https://github.com/MrTonyIT/falsify-lab/actions/workflows/portable.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/portable.yml)
+[![CodeQL](https://github.com/MrTonyIT/falsify-lab/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/MrTonyIT/falsify-lab/actions/workflows/codeql.yml)
 
 Find the input that breaks a competitive-programming solution. The local app includes
 three guided examples in English and Vietnamese. Try your own inputs, follow a

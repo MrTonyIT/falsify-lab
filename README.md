@@ -10,6 +10,12 @@ Find the input that breaks a competitive-programming solution. The local app inc
 three guided examples in English and Vietnamese. Try your own inputs, follow a
 scripted counterexample search, or configure Docker and a model provider for a live run.
 
+Open **LeetCode** in the sidebar to run a pasted JavaScript solution for Two Sum,
+Reverse Linked List, LRU Cache or First Bad Version, or a SQLite query for
+Combine Two Tables. The browser runs 16 local cases across these five problems.
+You can also check a synchronous JavaScript function against your own JSON arguments
+and expected result. These checks run offline and do not submit to LeetCode.
+
 [Hướng dẫn tiếng Việt](docs/BAT_DAU.md) · [Verification status](docs/PROJECT_STATUS.md) · [Research roadmap](docs/ROADMAP.md)
 
 Repository guidance: [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).

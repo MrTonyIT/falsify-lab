@@ -93,6 +93,8 @@ try {
     ["@fontsource/inter/LICENSE", "Inter.txt"],
     ["@fontsource/jetbrains-mono/LICENSE", "JetBrains-Mono.txt"],
     ["monaco-editor/ThirdPartyNotices.txt", "Monaco-ThirdPartyNotices.txt"],
+    ["@jitl/quickjs-singlefile-browser-release-sync/LICENSE", "QuickJS.txt"],
+    ["sql.js/LICENSE", "sql.js.txt"],
   ]) {
     await cp(
       join(root, "node_modules", source),

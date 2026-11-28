@@ -68,8 +68,10 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 const CodeEditor = lazy(() => import("./CodeEditor"));
 const Charts = lazy(() => import("./charts"));
+const LeetCodePractice = lazy(() => import("./leetcode/Practice"));
 const nav = [
   { name: "Playground", icon: Terminal },
+  { name: "LeetCode", icon: Code2 },
   { name: "Runs", icon: History },
   { name: "Benchmarks", icon: LayoutGrid },
   { name: "Test Suites", icon: Layers3 },
@@ -1716,6 +1718,9 @@ function App() {
                       </span>
                     </div>
                   </>
+                )}
+                {page === "LeetCode" && (
+                  <Suspense fallback={<p>{t("Loading…")}</p>}><LeetCodePractice /></Suspense>
                 )}
                 {page === "Runs" && (
                   <>

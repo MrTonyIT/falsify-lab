@@ -8,6 +8,7 @@ const project = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".wasm": "application/wasm",
   ".css": "text/css",
   ".woff2": "font/woff2",
   ".svg": "image/svg+xml",

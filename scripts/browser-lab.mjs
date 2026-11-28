@@ -6,6 +6,38 @@ import { once } from "node:events";
 import { createLabServer } from "../server/index.js";
 import { LabService } from "../server/service.js";
 
+export async function assertViewportFits(page, label, tolerance = 1) {
+  await page.evaluate(async () => {
+    // Font changes, Monaco and ResizeObserver can affect the next layout pass.
+    await document.fonts.ready;
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  try {
+    await page.waitForFunction(
+      (allowed) => document.documentElement.scrollWidth <= innerWidth + allowed,
+      tolerance,
+      { timeout: 5000 },
+    );
+  } catch (error) {
+    const measurements = await page.evaluate(() => ({
+      viewport: innerWidth,
+      document: document.documentElement.scrollWidth,
+      elements: Array.from(document.body.querySelectorAll("*"))
+        .filter((element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.right > innerWidth + 1 || bounds.left < -1;
+        })
+        .slice(0, 10)
+        .map((el) => el.tagName + "." + el.className),
+    }));
+    throw new Error(
+      label + " viewport overflow " + JSON.stringify(measurements),
+      { cause: error },
+    );
+  }
+}
+
 async function launchBrowser() {
   if (process.env.CHROME_PATH)
     return chromium.launch({ executablePath: process.env.CHROME_PATH });

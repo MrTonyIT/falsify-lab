@@ -28,9 +28,13 @@
 .lc-fields a { color: var(--violet); padding-bottom: 8px; }
 .lc-practice label { display: grid; gap: 7px; min-width: 0; }
 .lc-practice :is(select,input,textarea) { background: var(--bg); color: inherit; border: 1px solid var(--line); padding: 9px; border-radius: 6px; max-width: 100%; }
-.lc-source textarea { min-height: 185px; resize: vertical; width: 100%; font: 13px/1.6 "JetBrains Mono", monospace; }
+.lc-source textarea { min-height: 240px; resize: vertical; width: 100%; font: 13px/1.6 "JetBrains Mono", monospace; }
+.lc-editor > p { margin: 12px 0; line-height: 1.6; color: var(--muted); }
+.lc-practice summary { width: fit-content; padding: 6px 0; color: var(--violet); cursor: pointer; }
+.lc-practice details[open] > .lc-fields { margin-top: 8px; }
+.lc-cases details p { margin: 4px 0; line-height: 1.6; }
 .lc-actions { align-items: center; margin-top: 15px; }
-.lc-actions button { padding: 9px 16px; border-radius: 6px; background: var(--surface-raised); }
+.lc-actions button, .lc-fields button { padding: 9px 16px; border-radius: 6px; background: var(--surface-raised); }
 .lc-actions .primary-button { background: var(--violet); color: var(--bg); }
 .lc-cases { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); }
 .lc-cases h3 { display: flex; justify-content: space-between; }

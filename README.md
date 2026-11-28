@@ -20,6 +20,8 @@ and target directly. [Measured coverage](docs/PRACTICE_EVALUATION.md) · [Vietna
 You can also check a synchronous JavaScript function against your own JSON arguments
 and expected result. These checks run offline and do not submit to LeetCode.
 
+![A Two Sum solution skips zero and returns no indices for the input [0, 5] with target 5. The expected indices are 0 and 1.](docs/images/two-sum-debugging.png)
+
 [Hướng dẫn tiếng Việt](docs/BAT_DAU.md) · [Verification status](docs/PROJECT_STATUS.md) · [Research roadmap](docs/ROADMAP.md)
 
 Repository guidance: [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).

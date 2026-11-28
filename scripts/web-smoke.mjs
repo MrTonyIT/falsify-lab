@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
-import { withBrowserLab } from "./browser-lab.mjs";
+import { assertViewportFits, withBrowserLab } from "./browser-lab.mjs";
 
 await withBrowserLab("web-smoke", async (page, base) => {
   const errors = [];
@@ -135,25 +135,7 @@ await withBrowserLab("web-smoke", async (page, base) => {
   assert.equal(await page.getByTestId("practice-error").count(), 0);
   const desktop = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  // Monaco and the responsive panels remeasure after the viewport resize.
-  await page
-    .waitForFunction(
-      () => document.documentElement.scrollWidth <= innerWidth + 1,
-      undefined,
-      { timeout: 5000 },
-    )
-    .catch(async (error) => {
-      const overflow = await page.evaluate(() =>
-        Array.from(document.querySelectorAll("main *"))
-          .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
-          .slice(0, 8)
-          .map((el) => el.tagName + "." + el.className),
-      );
-      throw new Error(
-        "Mobile practice layout overflow: " + overflow.join(", "),
-        { cause: error },
-      );
-    });
+  await assertViewportFits(page, "Mobile practice");
   await page.locator(".toast").waitFor({ state: "hidden" });
   await page
     .getByTestId("example-guide")
@@ -249,13 +231,7 @@ await withBrowserLab("web-smoke", async (page, base) => {
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "artifacts/mobile.png", fullPage: true });
-  assert.equal(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-    true,
-    "No horizontal page overflow on mobile",
-  );
+  await assertViewportFits(page, "Mobile navigation", 0);
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: /^Runs/ }).first().click();
   await page

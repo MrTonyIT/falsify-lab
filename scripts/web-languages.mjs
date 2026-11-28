@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
-import { withBrowserLab } from "./browser-lab.mjs";
+import { assertViewportFits, withBrowserLab } from "./browser-lab.mjs";
 
 await withBrowserLab("web-languages", async (page, base) => {
   const errors = [];
@@ -57,12 +57,7 @@ await withBrowserLab("web-languages", async (page, base) => {
       await page.locator(".language-config select").inputValue(),
       "cpp",
     );
-    assert(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth + 1,
-      ),
-      locale + " desktop overflow",
-    );
+    await assertViewportFits(page, locale + " desktop");
   }
   await select.selectOption("vi");
   await page.getByRole("heading", { name: /Tìm đầu vào/ }).waitFor();
@@ -109,12 +104,7 @@ await withBrowserLab("web-languages", async (page, base) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const locale of ["vi", "ar", "de", "ja"]) {
     await select.selectOption(locale);
-    assert(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth + 1,
-      ),
-      locale + " mobile overflow",
-    );
+    await assertViewportFits(page, locale + " mobile");
     await page.screenshot({
       path: `artifacts/mobile-${locale}.png`,
       fullPage: true,
